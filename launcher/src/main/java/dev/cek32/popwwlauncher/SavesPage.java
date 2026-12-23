@@ -232,7 +232,7 @@ final class SavesPage {
     private static JFileChooser chooser(String title, String ending) {
         JFileChooser chooser = new JFileChooser(FileSystemView.getFileSystemView().getDefaultDirectory());
         chooser.setDialogTitle(tr(title));
-        chooser.setFileFilter(new FileNameExtensionFilter("Backup (*." + ending + ")", ending));
+        chooser.setFileFilter(new FileNameExtensionFilter(tr("Backup") + " (*." + ending + ")", ending));
         return chooser;
     }
 

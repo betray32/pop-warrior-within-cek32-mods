@@ -62,30 +62,36 @@ public final class Main {
 
         Optional<Path> remembered = Optional.ofNullable(settings.getProperty("game")).map(Main::folder)
                 .filter(GameLocator::isGame);
-        // A new installation of the launcher always asks, with the folder it already knows on top.
-        boolean ask = remembered.isEmpty() || !installation().equals(settings.getProperty("installation"));
+        boolean ask = remembered.isEmpty();
         while (true) {
             if (ask) {
                 Optional<Path> likely = remembered.isPresent() || args.length == 0 ? remembered
                         : Optional.ofNullable(Path.of(args[0]).toAbsolutePath().getParent());
                 Optional<Path> chosen = askForFolder(likely, steamDir);
-                if (chosen.isEmpty() && (remembered.isEmpty()
-                        || !installation().equals(settings.getProperty("installation")))) {
+                if (chosen.isEmpty() && remembered.isEmpty()) {
                     return;
                 }
+                ask = chosen.isPresent();
                 remembered = chosen.isPresent() ? chosen : remembered;
-                settings.setProperty("game", remembered.get().toString());
             }
             GameCommand game = GameCommand.from(args, remembered.get());
-            if (ask) {
+            if (ask || !installation().equals(settings.getProperty("installation"))) {
                 // The fixes go in right away, so that the game is ready even before the first PLAY.
                 Revenant revenant = new Revenant(launcherDir, game.gameDir());
-                patch(runner, revenant, game.gameDir(), steamDir, stateDir,
-                        FixSettings.read(revenant.settings(), desktop),
-                        !"off".equals(settings.getProperty("fix")), desktop);
-                // Only now: if this failed, the next start asks and tries again.
-                settings.setProperty("installation", installation());
-                save(settings, settingsFile);
+                try {
+                    patch(runner, revenant, game.gameDir(), steamDir, stateDir,
+                            FixSettings.read(revenant.settings(), desktop),
+                            !"off".equals(settings.getProperty("fix")), desktop);
+                    settings.setProperty("game", remembered.get().toString());
+                    settings.setProperty("installation", installation());
+                    save(settings, settingsFile);
+                } catch (IOException e) {
+                    if (ask) {
+                        throw e;
+                    }
+                    // Nobody asked for this now; PLAY does it again and reports what is wrong.
+                    System.err.println("Could not update the fixes: " + e);
+                }
             }
             LauncherWindow.Next next = session(runner, game, steamDir, launcherDir, stateDir, settings, settingsFile,
                     screen, desktop, choices);

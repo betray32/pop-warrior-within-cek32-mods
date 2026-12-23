@@ -11,7 +11,8 @@ Read `README.md` and `docs/mods.md`.
 - The game crashed inside `BinkW32.dll` (`0x3001dd7a`, see `Crash.log`) 15 s into `CINE0102.BIK`, as Steam players report.
   Outside the game the file decodes to the end without a bad read, so the cause is not known; two threads decoding at once
   break it in a similar way. Players report that removing the file, or using the DVD's copy, avoids the crash.
-- The launcher asks for the game's folder when its jar changed (`installation` in `launcher.properties`).
+- The launcher asks for the game's folder only when it knows none. When its jar changed (`installation` in
+  `launcher.properties`) it puts the fixes in again without asking.
 - Steam has no cloud saves for this game. The language is set in Steam, which replaces `POPData.BF`, the voices and the menus; the launcher leaves it alone.
 - The game crashes without `ImportFix`; a crash at `0x10f168` with no `popww.log` means it is missing.
 - `launcher/cover.jpg` is the local artwork. It is ignored by git on purpose; do not commit it.
@@ -31,6 +32,6 @@ Read `README.md` and `docs/mods.md`.
 
 ## Development
 Texts of the window are written in English in the code and translated by `Language.tr`; a new text also needs its line in
-`portuguese.txt`, or `LanguageTest` fails.
+`spanish.txt` and `portuguese.txt`, or `LanguageTest` fails.
 `cd launcher && mvn package` (Java 17+). `launcher/build.ps1` produces the Windows executable.
 Test-scope tools: `Preview` draws the window to a PNG, `IconFile` regenerates `icon.ico`.

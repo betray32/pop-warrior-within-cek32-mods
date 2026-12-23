@@ -1,0 +1,407 @@
+# English on one line, Spanish on the next. %s and %d stay where the sentence needs them.
+Mods
+Mods
+Graphics
+Gráficos
+Game and sound
+Juego y sonido
+Controllers
+Mandos
+Files and backups
+Archivos y copias
+PLAY
+JUGAR
+Changing the language…
+Cambiando el idioma…
+
+MODS
+MODS
+Modern PC fix
+Arreglo para PC modernos
+revenant-popww by Bytekeeper
+revenant-popww, de Bytekeeper
+Starts the game without its 2004 launcher, at any resolution, with Xbox controller support.
+Abre el juego sin su launcher de 2004, en cualquier resolución y con mando de Xbox.
+Loads revenant-popww with the game. It also makes loading screens and cutscenes skippable. Everything below and the display settings need it. Turn it off to start the game exactly as Steam installed it.
+Carga revenant-popww con el juego. También permite saltar pantallas de carga y escenas. Todo lo de abajo y los ajustes de pantalla lo necesitan. Apágalo para abrir el juego tal como lo instaló Steam.
+True widescreen
+Pantalla ancha real
+Shows more at the sides instead of cropping the top and bottom.
+Muestra más a los lados en vez de recortar arriba y abajo.
+Hor+ widescreen. Menus, videos and the HUD keep their original proportions.
+Pantalla ancha Hor+. Los menús, los videos y el HUD mantienen sus proporciones originales.
+Smooth motion
+Movimiento fluido
+Even frame timing, for monitors of any refresh rate.
+Cuadros a ritmo constante, en monitores de cualquier frecuencia.
+The game advances in even steps of one screen refresh. It works together with VSync, which is in the game's graphics options.
+El juego avanza en pasos iguales, uno por cada refresco de la pantalla. Funciona junto con VSync, que está en las opciones gráficas del juego.
+EAX surround sound
+Sonido envolvente EAX
+with DSOAL and OpenAL Soft
+con DSOAL y OpenAL Soft
+Brings back the echo of halls and caves on any sound card.
+Recupera el eco de salones y cuevas en cualquier tarjeta de sonido.
+Also switch on EAX in the game: Options, Sound.
+Activa también EAX en el juego: Opciones, Sonido.
+Skip intro logos
+Saltar los logos iniciales
+Goes straight to the menu, without the company logos.
+Va directo al menú, sin los logos de las compañías.
+The story videos still play. Press Esc, Space or Enter to skip those.
+Los videos de la historia se mantienen. Pulsa Esc, Espacio o Enter para saltarlos.
+Try the video after the first boss
+Intentar ver el video tras el primer jefe
+Off, the game skips it. On, the Steam version may close while it plays.
+Apagado, el juego se lo salta. Encendido, la versión de Steam puede cerrarse.
+Steam's copy of this video crashes the game for many players. If the game closes, switch this off again; you will have to repeat the fight. Your file is only renamed.
+La copia de este video en Steam cierra el juego a muchos jugadores. Si se cierra, vuelve a apagar esto; tendrás que repetir la pelea. Tu archivo solo cambia de nombre.
+Camera left and right
+Cámara horizontal
+Inverted turns the camera left when the right stick goes right, as in the original game.
+Invertida gira la cámara a la izquierda con el stick a la derecha, como en el juego original.
+For Xbox pads, and PlayStation pads with Steam Input. It applies to all your profiles.
+Para mandos de Xbox, y de PlayStation con Steam Input. Se aplica a todos tus perfiles.
+Controller button icons
+Iconos de los botones del mando
+Messages show your Xbox or PlayStation buttons while a pad is connected.
+Los mensajes muestran los botones de tu mando de Xbox o PlayStation.
+Connect the pad before you press PLAY. Without one, messages name the keyboard and mouse. A PlayStation pad needs Steam Input. With both kinds connected, Xbox buttons are shown.
+Conecta el mando antes de pulsar JUGAR. Sin él, los mensajes nombran el teclado y el mouse. Un mando de PlayStation necesita Steam Input. Con los dos tipos conectados se muestran los botones de Xbox.
+Not available: another version of this fix is in the game folder.
+No disponible: hay otra versión de este arreglo en la carpeta del juego.
+
+ALWAYS INCLUDED WITH MODERN PC FIX
+SIEMPRE INCLUIDO CON EL ARREGLO PARA PC MODERNOS
+Steam version starts
+La versión Steam abre
+Corrects the crash before the first screen.
+Corrige el cierre antes de la primera pantalla.
+Health bar
+Barra de vida
+No more torn triangles in the corner.
+Sin triángulos rotos en la esquina.
+Xbox One and Series pads
+Mandos Xbox One y Series
+Block on RT, rewind on LT, camera on the right stick.
+Bloqueo en RT, retroceso en LT, cámara en el stick derecho.
+Skip cinematic videos
+Saltar cinemáticas
+Esc, Space or Enter; on a pad A, B or Start.
+Esc, Espacio o Enter; en un mando, A, B o Start.
+
+SCREEN
+PANTALLA
+Mode
+Modo
+Resolution
+Resolución
+Fullscreen
+Pantalla completa
+Borderless fullscreen
+Pantalla completa sin bordes
+Window
+Ventana
+Exclusive fullscreen, at any resolution your screen supports.
+Pantalla completa exclusiva, en cualquier resolución que admita tu pantalla.
+Fills the main screen and lets you switch windows instantly.
+Ocupa la pantalla principal y permite cambiar de ventana al instante.
+A normal window, smaller than the desktop.
+Una ventana normal, más pequeña que el escritorio.
+Needs Modern PC fix. The game's own launcher and options are used instead.
+Necesita el arreglo para PC modernos. Se usarán el launcher y las opciones del juego.
+Original game, without fixes
+Juego original, sin arreglos
+QUALITY AND PICTURE
+CALIDAD E IMAGEN
+GAMEPLAY AND CONTROLS
+JUEGO Y CONTROLES
+SOUND AND SUBTITLES
+SONIDO Y SUBTÍTULOS
+Start the game once and create a profile. After that you can change these here.
+Abre el juego una vez y crea un perfil. Después podrás cambiar esto aquí.
+The same options as in the game's menus. They apply to all your profiles.
+Las mismas opciones de los menús del juego. Se aplican a todos tus perfiles.
+Language: in Steam, right-click the game, Properties, General.
+Idioma del juego: en Steam, clic derecho en el juego, Propiedades, General.
+Shadows
+Sombras
+Special effects
+Efectos especiales
+Texture filtering
+Filtro de texturas
+Water effects
+Efectos de agua
+VSync
+VSync
+Brightness
+Brillo
+Contrast
+Contraste
+Gamma
+Gamma
+Music
+Música
+Voices
+Voces
+Effects
+Efectos
+Subtitles
+Subtítulos
+Tutorials
+Tutoriales
+Blood
+Sangre
+Slow-motion shots
+Cámara lenta
+Free look
+Vista libre
+Mouse speed
+Velocidad del mouse
+Gamepad sensitivity
+Sensibilidad del mando
+High
+Alto
+Medium
+Medio
+Low
+Bajo
+None
+Ninguno
+Trilinear
+Trilineal
+Bilinear
+Bilineal
+On
+Sí
+Off
+No
+Many
+Mucha
+Normal
+Normal
+Few
+Poca
+Inverted
+Invertida
+
+YOUR PAD NOW
+TU MANDO AHORA
+Check again
+Revisar de nuevo
+Looking for your pad…
+Buscando tu mando…
+The pad could not be checked.
+No se pudo revisar el mando.
+No pad found. Connect it and check again.
+No se encontró ningún mando. Conéctalo y revisa de nuevo.
+%s pad found
+Mando de %s encontrado
+, but the last time Steam turned it into keyboard keys. Follow the steps below.
+, pero la última vez Steam lo convirtió en teclas. Sigue los pasos de abajo.
+, but Steam Input looks off and the game needs it. Follow the steps below.
+, pero Steam Input parece apagado y el juego lo necesita. Sigue los pasos de abajo.
+. Nothing looks wrong.
+. Todo parece en orden.
+XBOX PAD
+MANDO DE XBOX
+In Steam, right-click the game: Properties, Controller.
+En Steam, haz clic derecho en el juego: Propiedades, Mando.
+Choose <b>Disable Steam Input</b>.
+Elige <b>Desactivar Steam Input</b>.
+Connect the pad, start the game from Steam and press PLAY.
+Conecta el mando, abre el juego desde Steam y pulsa JUGAR.
+PLAYSTATION PAD
+MANDO DE PLAYSTATION
+In the same place, choose <b>Enable Steam Input</b>.
+En el mismo lugar, elige <b>Activar Steam Input</b>.
+On the game's page in Steam, press the controller icon and choose the <b>Gamepad</b> layout, not the keyboard one.
+En la página del juego en Steam, pulsa el icono del mando y elige la configuración <b>Gamepad</b>, no la de teclado.
+IF IT DOES NOT RESPOND
+SI NO RESPONDE
+<b>Nothing moves:</b> Steam is using a keyboard layout. Repeat the steps for your pad.
+<b>Nada se mueve:</b> Steam usa una configuración de teclado. Repite los pasos de tu mando.
+<b>You changed pads:</b> close the game, connect the other one and start again from Steam.
+<b>Cambiaste de mando:</b> cierra el juego, conecta el otro y ábrelo de nuevo desde Steam.
+<b>Still nothing:</b> the keyboard and mouse always work.
+<b>Sigue sin responder:</b> el teclado y el mouse siempre funcionan.
+
+YOUR SAVED GAMES
+TUS PARTIDAS GUARDADAS
+Export…
+Exportar…
+Restore…
+Restaurar…
+Delete…
+Eliminar…
+Change…
+Cambiar…
+Open folder
+Abrir carpeta
+Last saved %s
+Guardada el %s
+and %d more
+y %d más
+No saved games yet. Restore a backup, or start playing.
+Aún no hay partidas guardadas. Restaura una copia o empieza a jugar.
+The saved games could not be read.
+No se pudieron leer las partidas guardadas.
+CONFIGURATION
+CONFIGURACIÓN
+Your mods, screen settings and the game's options, in one file.
+Tus mods, ajustes de pantalla y opciones del juego, en un solo archivo.
+AUTOMATIC BACKUPS
+COPIAS AUTOMÁTICAS
+When you play, the launcher copies your saves and configuration if they changed.
+Al jugar, el launcher copia tus partidas y tu configuración si cambiaron.
+It keeps the last %d of each. Steam has no cloud saves for this game.
+Guarda las últimas %d de cada una. Steam no guarda este juego en la nube.
+GAME FOLDER
+CARPETA DEL JUEGO
+Change the folder of the game
+Cambiar la carpeta del juego
+Export the configuration
+Exportar la configuración
+Restore the configuration
+Restaurar la configuración
+Export saved games
+Exportar partidas guardadas
+Restore saved games
+Restaurar partidas guardadas
+Delete the profile %s
+Eliminar el perfil %s
+Exported to %s
+Exportado a %s
+Saved games restored.
+Partidas restauradas.
+Profile deleted. To bring it back, restore the backup in the backups folder.
+Perfil eliminado. Para recuperarlo, restaura la copia de la carpeta de copias.
+The folder is %s
+La carpeta es %s
+Could not export
+No se pudo exportar
+Could not restore
+No se pudo restaurar
+Could not delete
+No se pudo eliminar
+Replace the file?
+¿Reemplazar el archivo?
+%s already exists.
+%s ya existe.
+Replace
+Reemplazar
+Restore
+Restaurar
+Close
+Cerrar
+Something went wrong
+Algo salió mal
+Restore the configuration?
+¿Restaurar la configuración?
+Restore the saved games?
+¿Restaurar las partidas guardadas?
+Your mods, screen settings and the game's options will be replaced.
+Se reemplazarán tus mods, ajustes de pantalla y opciones del juego.
+The current ones are copied to the backups folder first.
+Antes, los actuales se copian a la carpeta de copias.
+Profiles with the same name will be replaced by the ones in the backup.
+Los perfiles con el mismo nombre se reemplazarán por los de la copia.
+Your current saves are copied to the backups folder first.
+Antes, tus partidas actuales se copian a la carpeta de copias.
+That file is damaged.
+Ese archivo está dañado.
+That file is not a configuration of this launcher.
+Ese archivo no es una configuración de este launcher.
+There are no saved games yet.
+Aún no hay partidas guardadas.
+That file is not a backup of Warrior Within saves.
+Ese archivo no es una copia de partidas de Warrior Within.
+There is no profile with that name.
+No hay ningún perfil con ese nombre.
+The profile's folder holds other folders; it was left as it is.
+La carpeta del perfil contiene otras carpetas; se dejó como estaba.
+That file is too big to be a backup of saves.
+Ese archivo es demasiado grande para ser una copia de partidas.
+
+Delete profile
+Eliminar perfil
+Delete this profile?
+¿Eliminar este perfil?
+Its saved game and settings leave the game.
+Su partida y sus ajustes salen del juego.
+A copy stays in the backups folder; Restore brings it back.
+Queda una copia en la carpeta de copias; Restaurar la recupera.
+Type the profile's name to confirm:
+Escribe el nombre del perfil para confirmar:
+Name of the profile to delete
+Nombre del perfil que se va a eliminar
+Cancel
+Cancelar
+
+Where is Warrior Within installed?
+¿Dónde está instalado Warrior Within?
+The fixes are put into the game in this folder right away. You can change it later.
+Los arreglos se aplican de inmediato al juego de esta carpeta. Puedes cambiarla después.
+Folder of the game
+Carpeta del juego
+Browse…
+Buscar…
+Use this folder
+Usar esta carpeta
+Searching your drives…
+Buscando en tus discos…
+Found the game. Still searching your other drives…
+Juego encontrado. Buscando todavía en tus otros discos…
+Found the game.
+Juego encontrado.
+Found %d folders. Choose one from the list.
+Se encontraron %d carpetas. Elige una de la lista.
+The game was not found. Press Browse and choose its folder.
+No se encontró el juego. Pulsa Buscar y elige su carpeta.
+Choose the folder of Warrior Within
+Elige la carpeta de Warrior Within
+That folder has no POP2.EXE and PrinceOfPersia.exe. Choose another one.
+Esa carpeta no tiene POP2.EXE ni PrinceOfPersia.exe. Elige otra.
+Open
+Abrir
+Save
+Guardar
+Backup
+Copia
+
+Look in:
+Buscar en:
+Save in:
+Guardar en:
+File name:
+Nombre de archivo:
+Folder name:
+Nombre de carpeta:
+Files of type:
+Tipo de archivo:
+Up one level
+Subir un nivel
+Create new folder
+Crear carpeta nueva
+New folder
+Carpeta nueva
+View menu
+Menú de vista
+View
+Vista
+List
+Lista
+Details
+Detalles
+Refresh
+Actualizar
+All files
+Todos los archivos
+Close without choosing
+Cerrar sin elegir
+Open the selected file
+Abrir el archivo elegido
+Save the file
+Guardar el archivo
+Use the selected folder
+Usar la carpeta elegida

@@ -36,7 +36,7 @@ Modern fixes for the Steam version of the 2004 game, installed from one window.
 - Export, restore and delete saved games.
 - Export and restore the configuration as one file.
 - Automatic backups of both, because Steam has no cloud saves for this game.
-- In English or Portuguese, with a switch in the top left corner.
+- In English, Spanish or Portuguese, with a switch in the top left corner.
 - Every fix has its own switch, and switching the main one off returns the original game files.
 
 The launcher has five tabs: **Mods**, **Graphics**, **Game and sound**, **Controllers** and **Files and backups**.
@@ -59,7 +59,7 @@ You need Windows 10 or 11 and the game on Steam. To build it: JDK 17+ and Maven.
 4. Press **Play** in Steam. The launcher asks where the game is, with the folder it found already chosen.
    Confirm it, or press **Browse** to choose another. All the fixes go into the game at that moment.
 
-It asks again after you install a new version. To change the folder later, use the **Files and backups** tab.
+It asks only once; a new version updates the fixes in the same folder. To change it later, use the **Files and backups** tab.
 
 ## Good to know
 
@@ -75,7 +75,7 @@ It asks again after you install a new version. To change the folder later, use t
 - **Deleting a profile:** in the Files and backups tab. A copy stays in the backups folder.
 - **Screenshots:** the game takes its own with Print Screen (BMP) or Ctrl + Print Screen (PNG), in the game folder.
   The Steam overlay does not open because its publisher switched it off for this game.
-- **Language of the launcher:** it follows Windows until you choose one. More can be added like `portuguese.txt`.
+- **Language of the launcher:** it follows Windows until you choose one. More can be added like `spanish.txt`.
 - **Language of the game:** choose it in Steam (right-click the game → **Properties → General → Language**).
 - **First boss video:** the scene is only left out, not repaired. If you own a copy that works, such as the one from
   the DVD, put it in `Video\Cine` as `CINE0102.BIK`; the launcher leaves other copies alone.

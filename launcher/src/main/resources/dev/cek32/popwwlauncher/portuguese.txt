@@ -366,3 +366,42 @@ Open
 Abrir
 Save
 Salvar
+Backup
+Backup
+
+Look in:
+Examinar:
+Save in:
+Salvar em:
+File name:
+Nome do arquivo:
+Folder name:
+Nome da pasta:
+Files of type:
+Tipo de arquivo:
+Up one level
+Subir um nível
+Create new folder
+Criar nova pasta
+New folder
+Nova pasta
+View menu
+Menu de exibição
+View
+Exibir
+List
+Lista
+Details
+Detalhes
+Refresh
+Atualizar
+All files
+Todos os arquivos
+Close without choosing
+Fechar sem escolher
+Open the selected file
+Abrir o arquivo escolhido
+Save the file
+Salvar o arquivo
+Use the selected folder
+Usar a pasta escolhida

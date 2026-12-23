@@ -36,6 +36,7 @@ class LanguageTest {
     @Test
     void remembersOrFollowsWindows() {
         assertEquals(Language.PORTUGUESE, Language.of("pt"));
+        assertEquals(Language.SPANISH, Language.of("es"));
         assertEquals(Language.ENGLISH, Language.of("en"));
         assertEquals(Language.ENGLISH, Language.of("something else"));
     }
@@ -65,10 +66,13 @@ class LanguageTest {
             }
         }
         assertTrue(texts.size() > 120, "found " + texts.size());
-        assertEquals(List.of(), texts.stream()
-                .filter(text -> !text.isEmpty() && !Language.translations().containsKey(text)).distinct().toList());
-        Language.translations().forEach((english, portuguese) ->
-                assertEquals(values(english), values(portuguese), english));
+        texts.addAll(Language.FILE_CHOOSER.values());
+        for (Language language : List.of(Language.SPANISH, Language.PORTUGUESE)) {
+            assertEquals(List.of(), texts.stream()
+                    .filter(text -> !text.isEmpty() && !language.translations.containsKey(text)).distinct().toList());
+            language.translations.forEach((english, translated) ->
+                    assertEquals(values(english), values(translated), english));
+        }
     }
 
     private static List<String> values(String text) {
