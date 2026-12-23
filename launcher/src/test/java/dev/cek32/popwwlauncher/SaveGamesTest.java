@@ -69,4 +69,32 @@ class SaveGamesTest {
         assertEquals("mine", Files.readString(profile));
         assertFalse(Files.exists(temp.resolve("Profile.DAT")));
     }
+
+    @Test
+    void skipsNamesThatWindowsRejects() throws IOException {
+        Path profile = save("mine");
+        Path zip = temp.resolve("odd.zip");
+        try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip))) {
+            for (String name : new String[] {"a|b/Profile.DAT", "a\tb/Profile.DAT", "CON/Profile.DAT", "Prince/Profile.DAT"}) {
+                out.putNextEntry(new ZipEntry(name));
+                out.write('z');
+            }
+        }
+        saves().restore(zip);
+        assertEquals("z", Files.readString(profile));
+        assertEquals(1, saves().profiles().size());
+    }
+
+    @Test
+    void aDamagedCopyDoesNotStopLaterOnes() throws IOException, InterruptedException {
+        save("first");
+        saves().backUp();
+        try (Stream<Path> files = Files.list(temp.resolve("backups"))) {
+            Path copy = files.findFirst().orElseThrow();
+            Files.write(copy, java.util.Arrays.copyOf(Files.readAllBytes(copy), 20));
+        }
+        Thread.sleep(3);
+        saves().backUp();
+        assertEquals(2, copies("auto-"));
+    }
 }

@@ -75,12 +75,14 @@ final class SaveGames {
         if (!profiles().isEmpty()) {
             write(backups.resolve("before-restore-" + STAMP.format(LocalDateTime.now()) + ".zip"), files());
         }
+        // Everything is written beside its place first, so a full disk changes no save.
         for (Map.Entry<String, byte[]> entry : saved.entrySet()) {
-            Path target = folder.resolve(entry.getKey());
-            Files.createDirectories(target.getParent());
-            Path temporary = target.resolveSibling(target.getFileName() + ".new");
+            Path temporary = folder.resolve(entry.getKey() + ".new");
+            Files.createDirectories(temporary.getParent());
             Files.write(temporary, entry.getValue());
-            Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+        }
+        for (String name : saved.keySet()) {
+            Files.move(folder.resolve(name + ".new"), folder.resolve(name), StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
@@ -93,7 +95,7 @@ final class SaveGames {
         List<Path> copies = new ArrayList<>(list(backups).stream()
                 .filter(f -> f.getFileName().toString().matches("auto-[0-9_-]+\\.zip"))
                 .sorted().toList());
-        if (!copies.isEmpty() && same(now, read(copies.get(copies.size() - 1)))) {
+        if (!copies.isEmpty() && holds(copies.get(copies.size() - 1), now)) {
             return;
         }
         Path copy = backups.resolve("auto-" + STAMP.format(LocalDateTime.now()) + ".zip");
@@ -126,13 +128,26 @@ final class SaveGames {
             return true;
         }
         String[] parts = name.split("/", -1);
-        return parts.length == 2 && Arrays.stream(parts).noneMatch(p -> p.isBlank() || p.startsWith(".")
-                || p.endsWith(".") || p.contains("\\") || p.contains(":"))
+        return parts.length == 2 && Arrays.stream(parts).allMatch(SaveGames::isFileName)
                 && !name.endsWith(".new") && !name.endsWith(".cek32-backup");
     }
 
-    private static boolean same(Map<String, byte[]> a, Map<String, byte[]> b) {
-        return a.keySet().equals(b.keySet()) && a.keySet().stream().allMatch(k -> Arrays.equals(a.get(k), b.get(k)));
+    /** A name Windows accepts, that stays inside its folder. */
+    private static boolean isFileName(String name) {
+        return !name.isBlank() && !name.startsWith(".") && !name.endsWith(".") && !name.endsWith(" ")
+                && name.chars().noneMatch(c -> c < ' ' || "<>:\"|?*\\".indexOf(c) >= 0)
+                && !name.matches("(?i)(con|prn|aux|nul|com[0-9]|lpt[0-9])(\\..*)?");
+    }
+
+    /** False for a damaged copy too, so that a new one is made. */
+    private static boolean holds(Path zip, Map<String, byte[]> files) {
+        try {
+            Map<String, byte[]> copy = read(zip);
+            return copy.keySet().equals(files.keySet())
+                    && copy.keySet().stream().allMatch(k -> Arrays.equals(copy.get(k), files.get(k)));
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     private static List<Path> list(Path directory) throws IOException {
@@ -175,6 +190,8 @@ final class SaveGames {
                 }
                 files.put(entry.getName(), content.toByteArray());
             }
+        } catch (IllegalArgumentException e) {
+            throw new IOException("That file is damaged.", e); // unreadable entry names
         }
         return files;
     }

@@ -54,7 +54,7 @@ profile, so on a new installation start the game once first.
 | Main code patches match the Steam `POP2.EXE` | Checked in the file |
 | Health bar correction, block on RT with an Xbox Series pad, borderless fullscreen, Xbox button icons | Confirmed in game |
 | Game options in profiles | Checked on copies of real profiles |
-| Exporting and restoring saves | Covered by automated tests; **not yet confirmed with a game restart** |
+| Exporting and restoring saves in the launcher window | Confirmed |
 | Undoing the button icons | Checked on a full copy of the Steam files; undone byte for byte |
 | PlayStation button icons, Steam overlay and screenshots, other pad buttons, changed options, Spanish text, voices, EAX | **Not yet confirmed in game** |
 

@@ -40,14 +40,25 @@ final class GameArchive {
         this.file = file;
     }
 
-    /** The version of our changes, or 0 for an original archive. */
+    /** The version of our changes, 0 for an original archive, or -1 for changes that were left half done. */
     int version() throws IOException {
         if (!Files.isRegularFile(file)) {
             return 0;
         }
         try (FileChannel channel = FileChannel.open(file)) {
             ByteBuffer undo = undoList(channel);
-            return undo == null ? 0 : undo.getInt(0);
+            if (undo == null) {
+                return 0;
+            }
+            // Cut off while the index was being written: some entries still point to the old files.
+            long oldLength = Integer.toUnsignedLong(undo.getInt(SECTOR - 12));
+            for (int i = 0; i < undo.getInt(SECTOR - 16); i++) {
+                long at = INDEX + 8L * undo.getInt(SECTOR - 16 - 8 * (i + 1));
+                if (Integer.toUnsignedLong(read(channel, at, 4).getInt(0)) < oldLength) {
+                    return -1;
+                }
+            }
+            return undo.getInt(0);
         }
     }
 

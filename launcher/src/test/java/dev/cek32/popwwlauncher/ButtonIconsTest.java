@@ -55,6 +55,16 @@ class ButtonIconsTest {
         assertEquals(KEY, changed.getInt(table + 12));
         assertEquals(4 + 8 + 19 + 8 + 4, changed.getInt(table + 16));
         assertArrayEquals(Arrays.copyOfRange(original, 80, 6144), Arrays.copyOfRange(changed.array(), 80, 6144));
+        // Cut off before the index was changed: recognized, and put back.
+        ByteBuffer half = ByteBuffer.wrap(Files.readAllBytes(path)).order(ByteOrder.LITTLE_ENDIAN);
+        Files.write(path, half.putInt(68, 2048).array());
+        assertEquals(-1, archive.version());
+        archive.undo();
+        assertArrayEquals(original, Files.readAllBytes(path));
+        assertTrue(archive.replace(7, Set.of(KEY), data -> {
+            data[0] = 'b';
+            return data;
+        }));
         // Never twice on top of each other.
         assertFalse(archive.replace(7, Set.of(KEY), data -> data));
         archive.undo();
