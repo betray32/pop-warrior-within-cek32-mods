@@ -21,6 +21,10 @@ public enum GameMod {
     SKIP_LOGOS("Skip intro logos", null, "Video", "SkipLogos",
             "Goes straight to the menu, without the company logos.",
             "The story videos still play. Press Esc, Space or Enter to skip those."),
+    CINEMATIC_FIX("First boss crash fix", null, "CEK32", "SkipCrashingVideo",
+            "Leaves out the video after the first boss, which closes the game on Steam.",
+            "Steam's copy of this video crashes the game for many players. Your file is only renamed. "
+                    + "Turn this off if you have a copy of the video that works."),
     BUTTON_ICONS("Controller button icons", null, "CEK32", "ButtonIcons",
             "Messages show your Xbox or PlayStation buttons while a pad is connected.",
             "Connect the pad before you press PLAY. Without one, messages name the keyboard and mouse. "

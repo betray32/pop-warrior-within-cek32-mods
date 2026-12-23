@@ -22,7 +22,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 
-/** The tab for saved games. Its buttons act at once, without waiting for PLAY. */
+/** The tab for saved games and the configuration. Its buttons act at once, without waiting for PLAY. */
 final class SavesPage {
 
     private static final int SHOWN = 5;
@@ -30,16 +30,21 @@ final class SavesPage {
             DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.ENGLISH).withZone(ZoneId.systemDefault());
 
     private final SaveGames saves;
+    private final ConfigBackup config;
+    private final LauncherWindow window;
     private final JPanel profiles = new JPanel(new GridLayout(0, 1, 0, 6));
     private final JLabel result = LauncherWindow.small("", Theme.TEXT);
+    private final JLabel configResult = LauncherWindow.small("", Theme.TEXT);
     private final JButton export = Theme.button("Export…");
 
-    private SavesPage(SaveGames saves) {
+    private SavesPage(SaveGames saves, ConfigBackup config, LauncherWindow window) {
         this.saves = saves;
+        this.config = config;
+        this.window = window;
     }
 
-    static JComponent create(SaveGames saves) {
-        return new SavesPage(saves).build();
+    static JComponent create(SaveGames saves, ConfigBackup config, LauncherWindow window) {
+        return new SavesPage(saves, config, window).build();
     }
 
     private JComponent build() {
@@ -48,18 +53,30 @@ final class SavesPage {
         restore.addActionListener(e -> restore());
         JButton folder = Theme.button("Open folder");
         folder.addActionListener(e -> openFolder());
+        JButton exportConfig = Theme.button("Export…");
+        exportConfig.getAccessibleContext().setAccessibleName("Export the configuration");
+        exportConfig.addActionListener(e -> exportConfig());
+        JButton restoreConfig = Theme.button("Restore…");
+        restoreConfig.getAccessibleContext().setAccessibleName("Restore the configuration");
+        restoreConfig.addActionListener(e -> restoreConfig());
 
         profiles.setOpaque(false);
         result.setVisible(false);
+        configResult.setVisible(false);
         list();
         return LauncherWindow.stack(
                 LauncherWindow.card("YOUR SAVED GAMES", List.of(profiles, buttons(export, restore), result)),
-                LauncherWindow.card("AUTOMATIC BACKUPS", List.of(
-                        LauncherWindow.small("Steam does not save this game in its cloud. The launcher keeps the "
-                                + "last " + SaveGames.KEPT + " copies.", Theme.MUTED),
-                        LauncherWindow.small("A copy is made before and after you play, when something changed.",
+                LauncherWindow.card("CONFIGURATION", List.of(
+                        LauncherWindow.small("Your mods, screen settings and the game's options, in one file.",
                                 Theme.MUTED),
-                        buttons(folder))));
+                        buttons(exportConfig, restoreConfig), configResult)),
+                LauncherWindow.card("AUTOMATIC BACKUPS", List.of(
+                        LauncherWindow.small("When you play, the launcher copies your saves and configuration if they "
+                                + "changed.", Theme.MUTED),
+                        LauncherWindow.small("It keeps the last " + SaveGames.KEPT + " of each. Steam has no cloud "
+                                + "saves for this game.", Theme.MUTED),
+                        buttons(folder))),
+                window.folderCard());
     }
 
     private static JPanel buttons(JButton... buttons) {
@@ -83,8 +100,14 @@ final class SavesPage {
                 JPanel row = new JPanel(new BorderLayout(12, 0));
                 row.setOpaque(false);
                 row.add(Theme.text(new JLabel(profile.name()), Theme.TEXT), BorderLayout.CENTER);
-                row.add(LauncherWindow.small("Last saved " + WHEN.format(profile.saved()), Theme.MUTED),
-                        BorderLayout.EAST);
+                JButton delete = Theme.button("Delete…");
+                delete.getAccessibleContext().setAccessibleName("Delete the profile " + profile.name());
+                delete.addActionListener(e -> delete(profile.name()));
+                JPanel end = new JPanel(new BorderLayout(12, 0));
+                end.setOpaque(false);
+                end.add(LauncherWindow.small("Last saved " + WHEN.format(profile.saved()), Theme.MUTED));
+                end.add(delete, BorderLayout.EAST);
+                row.add(end, BorderLayout.EAST);
                 profiles.add(row);
             }
             if (found.size() > SHOWN) {
@@ -104,27 +127,61 @@ final class SavesPage {
     }
 
     private void export() {
-        JFileChooser chooser = chooser("Export saved games");
-        chooser.setSelectedFile(new File(chooser.getCurrentDirectory(), "PoPWW-saves-" + LocalDate.now() + ".zip"));
-        if (chooser.showSaveDialog(profiles.getTopLevelAncestor()) != JFileChooser.APPROVE_OPTION) {
-            return;
-        }
-        Path chosen = chooser.getSelectedFile().toPath();
-        String name = chosen.getFileName().toString();
-        Path zip = name.toLowerCase(Locale.ROOT).endsWith(".zip") ? chosen : chosen.resolveSibling(name + ".zip");
-        if (Files.exists(zip) && !confirm(zip.getFileName() + " already exists. Replace it?")) {
+        Path zip = target(chooser("Export saved games", "zip"), "PoPWW-saves-", ".zip");
+        if (zip == null) {
             return;
         }
         try {
             saves.export(zip);
-            say("Exported to " + zip.getFileName());
+            say(result, "Exported to " + zip.getFileName());
         } catch (IOException e) {
             fail("Could not export", e);
         }
     }
 
+    private void exportConfig() {
+        Path file = target(chooser("Export the configuration", "properties"), "PoPWW-config-", ".properties");
+        if (file == null) {
+            return;
+        }
+        try {
+            config.export(window.collect(), file);
+            say(configResult, "Exported to " + file.getFileName());
+        } catch (IOException e) {
+            fail("Could not export", e);
+        }
+    }
+
+    private void restoreConfig() {
+        JFileChooser chooser = chooser("Restore the configuration", "properties");
+        if (chooser.showOpenDialog(profiles.getTopLevelAncestor()) != JFileChooser.APPROVE_OPTION
+                || !confirm("Your mods, screen settings and the game's options will be replaced.\n"
+                        + "The current ones are copied to the backups folder first. Continue?")) {
+            return;
+        }
+        try {
+            // The window comes back with the restored settings.
+            window.leave(config.restore(chooser.getSelectedFile().toPath(), window.collect())
+                    ? LauncherWindow.Next.FIX_ON : LauncherWindow.Next.FIX_OFF);
+        } catch (IOException e) {
+            fail("Could not restore", e);
+        }
+    }
+
+    /** The file to write, or null when the player changed their mind. */
+    private Path target(JFileChooser chooser, String name, String ending) {
+        chooser.setSelectedFile(new File(chooser.getCurrentDirectory(), name + LocalDate.now() + ending));
+        if (chooser.showSaveDialog(profiles.getTopLevelAncestor()) != JFileChooser.APPROVE_OPTION) {
+            return null;
+        }
+        Path chosen = chooser.getSelectedFile().toPath();
+        String typed = chosen.getFileName().toString();
+        Path file = typed.toLowerCase(Locale.ROOT).endsWith(ending) ? chosen : chosen.resolveSibling(typed + ending);
+        return Files.exists(file) && !confirm(file.getFileName() + " already exists. Replace it?") ? null : file;
+    }
+
     private void restore() {
-        JFileChooser chooser = chooser("Restore saved games");
+        JFileChooser chooser = chooser("Restore saved games", "zip");
         if (chooser.showOpenDialog(profiles.getTopLevelAncestor()) != JFileChooser.APPROVE_OPTION
                 || !confirm("Profiles with the same name will be replaced by the ones in the backup.\n"
                         + "Your current saves are copied to the backups folder first. Continue?")) {
@@ -133,25 +190,43 @@ final class SavesPage {
         try {
             saves.restore(chooser.getSelectedFile().toPath());
             list();
-            say("Saved games restored.");
+            say(result, "Saved games restored.");
         } catch (IOException e) {
             fail("Could not restore", e);
         }
     }
 
+    private void delete(String name) {
+        if (!DeleteDialog.confirmed(profiles, name)) {
+            return;
+        }
+        try {
+            saves.delete(name);
+            say(result, "Profile deleted. To bring it back, restore the backup in the backups folder.");
+        } catch (IOException e) {
+            fail("Could not delete", e);
+        }
+        list();
+    }
+
     private void openFolder() {
         try {
-            Files.createDirectories(saves.backups());
-            Desktop.getDesktop().open(saves.backups().toFile());
+            Files.createDirectories(folder());
+            Desktop.getDesktop().open(folder().toFile());
         } catch (IOException | UnsupportedOperationException e) {
-            say("The folder is " + saves.backups());
+            say(result, "The folder is " + folder());
         }
     }
 
-    private static JFileChooser chooser(String title) {
+    /** Holds the folders of both kinds of backup. */
+    private Path folder() {
+        return saves.backups().getParent();
+    }
+
+    private static JFileChooser chooser(String title, String ending) {
         JFileChooser chooser = new JFileChooser(FileSystemView.getFileSystemView().getDefaultDirectory());
         chooser.setDialogTitle(title);
-        chooser.setFileFilter(new FileNameExtensionFilter("Backup of saved games (*.zip)", "zip"));
+        chooser.setFileFilter(new FileNameExtensionFilter("Backup (*." + ending + ")", ending));
         return chooser;
     }
 
@@ -160,9 +235,9 @@ final class SavesPage {
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.OK_OPTION;
     }
 
-    private void say(String text) {
-        result.setText(text);
-        result.setVisible(true);
+    private static void say(JLabel place, String text) {
+        place.setText(text);
+        place.setVisible(true);
     }
 
     private void fail(String what, IOException e) {

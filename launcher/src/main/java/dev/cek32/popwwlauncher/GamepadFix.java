@@ -7,9 +7,14 @@ import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.IntStream;
 import java.util.zip.CRC32;
 
 /**
@@ -91,6 +96,90 @@ public final class GamepadFix {
         int start = table.length - RECORD;
         return start >= 0 && Arrays.equals(table, start, table.length, PAD, 0, RECORD)
                 ? Arrays.copyOf(table, start) : table;
+    }
+
+    /** Ties the pad buttons of every profile to the pad that is about to be used. */
+    void follow(PadBrand.Id pad) throws IOException {
+        for (Path profile : profiles.players()) {
+            byte[] before = Files.readAllBytes(profile);
+            byte[] after = following(before, pad);
+            if (after != before) {
+                GameProfiles.replace(profile, after);
+            }
+        }
+    }
+
+    /**
+     * The profile with its pad buttons on this pad. The player's choice of buttons is kept when it was made on
+     * an Xbox pad; a profile with no pad buttons, or with those of another kind of pad, gets the usual ones.
+     * The same array when nothing had to change, or when it is not a profile we understand.
+     */
+    static byte[] following(byte[] profile, PadBrand.Id pad) {
+        try {
+            ByteBuffer in = ByteBuffer.wrap(profile).order(ByteOrder.LITTLE_ENDIAN);
+            int data = FIRST_SECTION + 12;
+            if (in.getInt(0) != 0x34504f50 || in.getInt(FIRST_SECTION) != CONTROLS) { // "POP4"
+                return profile;
+            }
+            int length = in.getInt(FIRST_SECTION + 4);
+            int count = in.getInt(data + 2);
+            int bindings = data + 6;
+            int end = bindings + BINDING * count;
+            if (in.getShort(data) != 0x101 || count <= 0 || count > 1000 || length != 6 + BINDING * count + 8
+                    || in.getInt(FIRST_SECTION + 8) != checksum(profile, data, length)) {
+                return profile;
+            }
+
+            List<byte[]> kept = new ArrayList<>();
+            Map<Integer, Integer> chosen = new TreeMap<>();
+            boolean elsewhere = false;
+            for (int at = bindings; at < end; at += BINDING) {
+                byte[] binding = Arrays.copyOfRange(profile, at, at + BINDING);
+                if (binding[2] != GAMEPAD) {
+                    kept.add(binding);
+                    continue;
+                }
+                int vendor = in.getShort(at + 3) & 0xffff;
+                int product = in.getShort(at + 5) & 0xffff;
+                elsewhere |= vendor != pad.vendor() || product != pad.product();
+                if (vendor == 0x045e || new PadBrand.Id(vendor, product).equals(PadBrand.Id.STEAM)) {
+                    chosen.put(binding[0] & 0xff, binding[7] & 0xff);
+                }
+            }
+            boolean bound = kept.size() < count;
+            if (bound && !elsewhere) {
+                return profile;
+            }
+            // The layout for unknown pads is nobody's choice.
+            boolean unknown = !chosen.isEmpty() && IntStream.range(0, ACTIONS.length)
+                    .allMatch(i -> Integer.valueOf(UNKNOWN_PAD[i]).equals(chosen.get(ACTIONS[i])));
+            if (chosen.isEmpty() || unknown) {
+                chosen.clear();
+                for (int i = 0; i < ACTIONS.length; i++) {
+                    if ((PAD[8 + i] & 0xff) != NONE) {
+                        chosen.put(ACTIONS[i], PAD[8 + i] & 0xff);
+                    }
+                }
+            }
+            chosen.forEach((action, code) -> kept.add(new byte[] {(byte) (int) action, 2, GAMEPAD,
+                    (byte) pad.vendor(), (byte) (pad.vendor() >> 8),
+                    (byte) pad.product(), (byte) (pad.product() >> 8), (byte) (int) code}));
+            // The game lists them by action, and within one by slot.
+            kept.sort(Comparator.<byte[]>comparingInt(b -> b[0] & 0xff).thenComparingInt(b -> b[1]));
+
+            int newLength = 6 + BINDING * kept.size() + 8;
+            byte[] result = new byte[profile.length - length + newLength];
+            ByteBuffer out = ByteBuffer.wrap(result).order(ByteOrder.LITTLE_ENDIAN);
+            out.put(profile, 0, bindings);
+            kept.forEach(out::put);
+            out.put(profile, end, profile.length - end);
+            out.putInt(FIRST_SECTION + 4, newLength);
+            out.putInt(data + 2, kept.size());
+            out.putInt(FIRST_SECTION + 8, checksum(result, data, newLength));
+            return result;
+        } catch (IndexOutOfBoundsException e) {
+            return profile;
+        }
     }
 
     /** The profile with the pad's proper buttons, or the same array when there is nothing to correct. */

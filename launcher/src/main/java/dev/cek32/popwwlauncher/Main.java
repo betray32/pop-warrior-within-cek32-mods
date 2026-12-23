@@ -1,18 +1,20 @@
 package dev.cek32.popwwlauncher;
 
-import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
-import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.DisplayMode;
 import java.awt.GraphicsDevice;
 import java.awt.GraphicsEnvironment;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -46,26 +48,7 @@ public final class Main {
         Properties settings = load(settingsFile);
 
         Optional<Path> steamDir = SteamInstall.steamDir(runner);
-        Optional<Path> installed = Optional.empty();
-        if (args.length == 0) {
-            Optional<Path> detected = steamDir.isPresent()
-                    ? SteamInstall.findGame(steamDir.get())
-                    : Optional.empty();
-            installed = GameLocator.locate(settings.getProperty("game"), detected, Main::askForGame);
-            if (installed.isEmpty()) {
-                return;
-            }
-            settings.setProperty("game", installed.get().toString());
-            save(settings, settingsFile);
-        }
-        GameCommand game = GameCommand.from(args, installed.orElse(null));
-        if (!Files.isRegularFile(game.executable())) {
-            throw new IOException("Game not found at:\n" + game.executable()
-                    + "\n\nCheck the Steam launch options.");
-        }
-
         Path launcherDir = launcherDir();
-        Revenant revenant = new Revenant(launcherDir, game.gameDir());
         GraphicsDevice screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice();
         Resolution desktop = resolution(screen.getDisplayMode());
         List<Resolution> choices = Stream.concat(Stream.of(desktop),
@@ -74,6 +57,43 @@ public final class Main {
                 .filter(r -> r.width() >= 640 && r.height() >= 480)
                 .sorted(Comparator.comparingInt(Resolution::width).thenComparingInt(Resolution::height).reversed())
                 .toList();
+
+        Optional<Path> remembered = Optional.ofNullable(settings.getProperty("game")).map(Main::folder)
+                .filter(GameLocator::isGame);
+        // A new installation of the launcher always asks, with the folder it already knows on top.
+        boolean ask = remembered.isEmpty() || !installation().equals(settings.getProperty("installation"));
+        while (true) {
+            if (ask) {
+                Optional<Path> likely = remembered.isPresent() || args.length == 0 ? remembered
+                        : Optional.ofNullable(Path.of(args[0]).toAbsolutePath().getParent());
+                Optional<Path> chosen = askForFolder(likely, steamDir);
+                if (chosen.isEmpty() && (remembered.isEmpty()
+                        || !installation().equals(settings.getProperty("installation")))) {
+                    return;
+                }
+                remembered = chosen.isPresent() ? chosen : remembered;
+                settings.setProperty("game", remembered.get().toString());
+                settings.setProperty("installation", installation());
+                save(settings, settingsFile);
+            }
+            GameCommand game = GameCommand.from(args, remembered.get());
+            LauncherWindow.Next next = session(runner, game, steamDir, launcherDir, stateDir, settings, settingsFile,
+                    screen, desktop, choices);
+            if (next == LauncherWindow.Next.FIX_ON || next == LauncherWindow.Next.FIX_OFF) {
+                settings.setProperty("fix", next == LauncherWindow.Next.FIX_ON ? "on" : "off");
+                save(settings, settingsFile);
+            } else if (next != LauncherWindow.Next.CHOOSE_FOLDER) {
+                return;
+            }
+            ask = next == LauncherWindow.Next.CHOOSE_FOLDER;
+        }
+    }
+
+    /** Shows the window once and, on PLAY, sets the game up and waits until it ends. */
+    private static LauncherWindow.Next session(CommandRunner runner, GameCommand game, Optional<Path> steamDir,
+            Path launcherDir, Path stateDir, Properties settings, Path settingsFile, GraphicsDevice screen,
+            Resolution desktop, List<Resolution> choices) throws Exception {
+        Revenant revenant = new Revenant(launcherDir, game.gameDir());
         FixSettings saved = FixSettings.read(revenant.settings(), desktop);
 
         boolean available = revenant.canToggle();
@@ -86,28 +106,46 @@ public final class Main {
         GameProfiles profiles = new GameProfiles(game.gameDir());
         profiles.moveOldBackups();
         Map<GameOption, Integer> options = profiles.read();
-        SaveGames saves = new SaveGames(game.gameDir(), stateDir.resolve("saves"));
-        backUp(saves);
+        SaveGames saves = new SaveGames(game.gameDir(), saves(stateDir));
+        backUp(saves::backUp);
+        ConfigBackup config = new ConfigBackup(revenant.settings(), profiles, stateDir.resolve("backups/config"),
+                desktop);
         LauncherWindow.Setup setup = new LauncherWindow.Setup(choices,
                 choices.contains(saved.resolution()) ? saved.resolution() : desktop, desktop, saved.style(),
-                available, mods, options, saves);
+                available, mods, options, saves,
+                () -> ControllersPage.status(PadBrand.devices(runner), steamInput(steamDir),
+                        steamDir.isPresent() && SteamLayout.sendsKeys(steamDir.get(), SteamLayout.entry(System.getenv()))),
+                config, game.gameDir());
+        Optional<BufferedImage> cover = CoverArt.load(launcherDir, steamDir);
+        AtomicReference<LauncherWindow> shown = new AtomicReference<>();
         AtomicReference<Optional<LauncherWindow.Choice>> answer = new AtomicReference<>();
-        SwingUtilities.invokeAndWait(() -> answer.set(
-                new LauncherWindow(setup, CoverArt.load(launcherDir, steamDir)).ask()));
+        SwingUtilities.invokeAndWait(() -> {
+            shown.set(new LauncherWindow(setup, cover));
+            answer.set(shown.get().ask());
+        });
         if (answer.get().isEmpty()) {
-            return;
+            return shown.get().next();
         }
         LauncherWindow.Choice choice = answer.get().get();
 
         boolean fixed = available && choice.mods().contains(GameMod.REVENANT);
         if (available) {
-            // The library may only use the signs once the buttons are in the font.
+            String devices = PadBrand.devices(runner);
             boolean icons = new ButtonIcons(game.gameDir()).show(
-                    fixed && choice.mods().contains(GameMod.BUTTON_ICONS) ? PadBrand.connected(runner) : null);
+                    fixed && choice.mods().contains(GameMod.BUTTON_ICONS) ? PadBrand.of(devices) : null);
             revenant.setEnabled(fixed, icons);
             new ImportFix(game.gameDir()).setEnabled(fixed);
-            new GamepadFix(game.gameDir()).setEnabled(fixed);
+            new CinematicFix(game.gameDir()).setEnabled(fixed && choice.mods().contains(GameMod.CINEMATIC_FIX));
+            GamepadFix gamepads = new GamepadFix(game.gameDir());
+            gamepads.setEnabled(fixed);
             if (fixed) {
+                boolean steamInput = steamInput(steamDir);
+                Optional<PadBrand.Id> pad = PadBrand.seenByGame(devices, steamInput);
+                if (pad.isPresent()) {
+                    gamepads.follow(pad.get());
+                }
+                log(stateDir.resolve("pad.log"), "Steam Input: " + steamInput + ", pad for the game: "
+                        + pad.map(Object::toString).orElse("none"));
                 new FixSettings(choice.resolution(), choice.style(), choice.mods())
                         .write(revenant.settings(), desktop);
             }
@@ -117,6 +155,7 @@ public final class Main {
 
         // After the pad correction, which works on the same files.
         profiles.write(choice.changedOptions());
+        backUp(() -> config.backUp(choice));
 
         ProcessBuilder start = new ProcessBuilder(fixed ? game.through(revenant.starter()) : game.command())
                 .directory(game.gameDir().toFile())
@@ -132,15 +171,47 @@ public final class Main {
         }
         // Wait for the game so Steam keeps counting play time.
         running.waitFor();
-        backUp(saves);
+        backUp(saves::backUp);
+        return LauncherWindow.Next.PLAY;
+    }
+
+    /** Earlier versions kept the saves in another folder; they are moved beside the configuration. */
+    private static Path saves(Path stateDir) throws IOException {
+        Path old = stateDir.resolve("saves");
+        Path now = stateDir.resolve("backups/saves");
+        if (Files.isDirectory(old) && !Files.exists(now)) {
+            Files.createDirectories(now.getParent());
+            Files.move(old, now);
+        }
+        return now;
+    }
+
+    /** Whether the game gets Steam's virtual pad instead of the real one. */
+    private static boolean steamInput(Optional<Path> steamDir) {
+        return PadBrand.steamInput(System.getenv()) && !(steamDir.isPresent()
+                && SteamLayout.off(steamDir.get(), SteamLayout.entry(System.getenv())));
+    }
+
+    /** What was found about the pad at the last PLAY, to look at when it does not work. */
+    private static void log(Path file, String line) {
+        try {
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, line + System.lineSeparator());
+        } catch (IOException e) {
+            System.err.println("Could not write " + file + ": " + e);
+        }
+    }
+
+    private interface Backup {
+        void make() throws IOException;
     }
 
     /** A failed backup must not keep anyone from playing. */
-    private static void backUp(SaveGames saves) {
+    private static void backUp(Backup backup) {
         try {
-            saves.backUp();
+            backup.make();
         } catch (IOException e) {
-            System.err.println("Could not back up the saved games: " + e);
+            System.err.println("Could not make a backup: " + e);
         }
     }
 
@@ -148,16 +219,33 @@ public final class Main {
         return new Resolution(mode.getWidth(), mode.getHeight());
     }
 
-    private static Optional<Path> askForGame() {
-        JOptionPane.showMessageDialog(null,
-                "Warrior Within was not found. Select POP2.EXE in the game folder.",
-                "CEK32 Launcher", JOptionPane.INFORMATION_MESSAGE);
-        JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("Select POP2.EXE");
-        chooser.setFileFilter(new FileNameExtensionFilter("Warrior Within (POP2.EXE)", "exe"));
-        return chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION
-                ? Optional.of(chooser.getSelectedFile().toPath())
-                : Optional.empty();
+    private static Optional<Path> askForFolder(Optional<Path> likely, Optional<Path> steamDir) throws Exception {
+        List<Path> libraries = steamDir.isPresent() ? SteamInstall.libraries(steamDir.get()) : List.of();
+        AtomicReference<Optional<Path>> answer = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> answer.set(new GameFolderDialog(likely, found ->
+                new GameLocator(10_000).search(libraries, FileSystems.getDefault().getRootDirectories(), found))
+                .ask()));
+        return answer.get();
+    }
+
+    /** Earlier versions remembered POP2.EXE itself. */
+    private static Path folder(String remembered) {
+        try {
+            Path path = Path.of(remembered);
+            return Files.isRegularFile(path) ? path.getParent() : path;
+        } catch (InvalidPathException e) {
+            return Path.of("");
+        }
+    }
+
+    /** Different for every copy and version of the launcher. */
+    private static String installation() throws IOException {
+        try {
+            Path program = Path.of(Main.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            return program + " " + Files.getLastModifiedTime(program).toMillis();
+        } catch (URISyntaxException e) {
+            throw new IOException(e);
+        }
     }
 
     private static Path launcherDir() {

@@ -16,7 +16,8 @@ import java.util.Optional;
 /**
  * Draws the window to an image without showing it. Not a test.
  * Arguments: output.png, folder with a cover.jpg (or Steam's folder, or "-"), tab name, and "off" to switch the
- * main fix off or "new" for a game without a profile.
+ * main fix off "new" for a game without a profile, "folder" or
+ * "folder-none" for the question about the game's folder.
  */
 public final class Preview {
 
@@ -26,7 +27,7 @@ public final class Preview {
         Path art = Path.of(args[1].equals("-") ? "missing" : args[1]);
         boolean off = args.length > 3 && args[3].equals("off");
         Map<GameOption, Integer> options = new EnumMap<>(GameOption.class);
-        if (args.length < 4 || off) {
+        if (args.length < 4 || off || args[3].equals("delete")) {
             for (GameOption option : GameOption.values()) {
                 options.put(option, option.isPercentage() ? 100 : option.items.get(0).value());
             }
@@ -34,17 +35,41 @@ public final class Preview {
         EnumSet<GameMod> mods = off
                 ? EnumSet.complementOf(EnumSet.of(GameMod.REVENANT)) : EnumSet.allOf(GameMod.class);
         Path game = java.nio.file.Files.createTempDirectory("preview");
-        if (args.length < 4 || off) {
+        if (args.length < 4 || off || args[3].equals("delete")) {
             java.nio.file.Files.write(java.nio.file.Files.createDirectories(game.resolve("POPWWProfiles/Prince"))
                     .resolve("Profile.DAT"), new byte[1]);
         }
         SaveGames saves = new SaveGames(game, game.resolve("backups"));
-        SwingUtilities.invokeAndWait(() -> {
-            LauncherWindow window = new LauncherWindow(new LauncherWindow.Setup(
+        String status = ControllersPage.status("HID\\VID_054C&PID_0CE6&MI_03", true, true);
+        java.util.concurrent.atomic.AtomicReference<LauncherWindow> made = new java.util.concurrent.atomic.AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> made.set(new LauncherWindow(new LauncherWindow.Setup(
                     List.of(desktop, new Resolution(1920, 1080)), desktop, desktop, ScreenStyle.BORDERLESS,
-                    true, mods, options, saves), CoverArt.load(art, Optional.of(art)));
+                    true, mods, options, saves, () -> status,
+                    new ConfigBackup(game.resolve("popww.ini"), new GameProfiles(game), game.resolve("backups/config"),
+                            desktop),
+                    Path.of("D:\\SteamLibrary\\steamapps\\common\\Prince of Persia The Warrior Within")), CoverArt.load(art, Optional.of(art)))));
+        java.util.concurrent.atomic.AtomicReference<GameFolderDialog> folder = new java.util.concurrent.atomic.AtomicReference<>();
+        if (args.length > 3 && args[3].startsWith("folder")) {
+            SwingUtilities.invokeAndWait(() -> folder.set(new GameFolderDialog(Optional.empty(), found -> {
+                if (args[3].equals("folder")) {
+                    found.accept(Path.of("D:\\SteamLibrary\\steamapps\\common\\Prince of Persia The Warrior Within"));
+                }
+            })));
+            folder.get().searchNow();
+        }
+        Thread.sleep(500); // The pad is looked up in the background.
+        SwingUtilities.invokeAndWait(() -> {
+            LauncherWindow window = made.get();
+            window.dialog().validate();
             window.show(args[2]);
             Component content = window.dialog().getContentPane();
+            if (args.length > 3 && args[3].equals("delete")) {
+                content = new DeleteDialog(window.dialog(), "Prince").dialog().getContentPane();
+            }
+            if (folder.get() != null) {
+                content = folder.get().dialog().getContentPane();
+                folder.get().dialog().validate();
+            }
             BufferedImage image = new BufferedImage(content.getWidth(), content.getHeight(),
                     BufferedImage.TYPE_INT_RGB);
             Graphics2D g = image.createGraphics();

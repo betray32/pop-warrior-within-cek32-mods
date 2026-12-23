@@ -63,22 +63,23 @@ class LauncherTest {
 
     @Test
     void keepsSteamArgumentsWhenStartingThroughTheFix() {
-        GameCommand steam = GameCommand.from(new String[] {"C:\\Game\\PrinceOfPersia.exe", "-safe"}, null);
+        GameCommand steam = GameCommand.from(new String[] {"C:\\Game\\PrinceOfPersia.exe", "-safe"},
+                Path.of("C:\\Game"));
         assertEquals(List.of("C:\\Game\\popww-start.exe", "-safe"),
                 steam.through(steam.gameDir().resolve(Revenant.STARTER)));
-        assertTrue(GameCommand.from(new String[0], Path.of("C:\\Game\\POP2.EXE"))
-                .executable().endsWith("PrinceOfPersia.exe"));
+        assertEquals(Path.of("C:\\Game\\PrinceOfPersia.exe"),
+                GameCommand.from(new String[0], Path.of("C:\\Game")).executable());
+        // The folder the player chose wins over the one Steam starts.
+        assertEquals(Path.of("D:\\Other\\PrinceOfPersia.exe"), GameCommand.from(
+                new String[] {"C:\\Game\\PrinceOfPersia.exe"}, Path.of("D:\\Other")).executable());
     }
 
     @Test
-    void findsTheGameInAnotherSteamLibrary() throws IOException {
+    void readsSteamsLibraries() throws IOException {
         Path library = temp.resolve("library");
-        Path game = library.resolve("steamapps/common/Prince of Persia The Warrior Within/POP2.EXE");
-        Files.createDirectories(game.getParent());
-        Files.writeString(game, "");
         Files.createDirectories(temp.resolve("steam/steamapps"));
         Files.writeString(temp.resolve("steam/steamapps/libraryfolders.vdf"),
                 "\"path\"\t\t\"" + library.toString().replace("\\", "\\\\") + "\"");
-        assertEquals(Optional.of(game), SteamInstall.findGame(temp.resolve("steam")));
+        assertEquals(List.of(temp.resolve("steam"), library), SteamInstall.libraries(temp.resolve("steam")));
     }
 }

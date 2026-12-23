@@ -27,6 +27,7 @@ import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -36,8 +37,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 
-/** The window. It only collects choices; only the tab for saved games touches the game's files. */
+/** The window. It only collects choices; only the tab for backups touches the game's files. */
 public final class LauncherWindow {
 
     static final int MARGIN = 32;
@@ -48,11 +50,13 @@ public final class LauncherWindow {
      * What the window starts with.
      *
      * @param modsAvailable false when revenant-popww cannot be installed in this game folder
+     * @param pad           says how the connected pad is doing; slow
      * @param options       current values from the player's profile; empty when there is none yet
      */
     public record Setup(List<Resolution> resolutions, Resolution selected, Resolution desktop,
                         ScreenStyle style,
-                        boolean modsAvailable, Set<GameMod> mods, Map<GameOption, Integer> options, SaveGames saves) {}
+                        boolean modsAvailable, Set<GameMod> mods, Map<GameOption, Integer> options, SaveGames saves,
+                        Supplier<String> pad, ConfigBackup config, Path gameDir) {}
 
     /** @param changedOptions only those the player moved away from their current value */
     public record Choice(Resolution resolution, ScreenStyle style, Set<GameMod> mods,
@@ -72,6 +76,10 @@ public final class LauncherWindow {
     private final JComboBox<ScreenStyle> styles = Theme.style(new JComboBox<>(ScreenStyle.values()));
     private final JComboBox<Resolution> resolutions;
     private Choice choice;
+    private Next next = Next.CLOSE;
+
+    /** What to do once the window is gone. */
+    enum Next { CLOSE, PLAY, CHOOSE_FOLDER, FIX_ON, FIX_OFF }
 
     public LauncherWindow(Setup initial, Optional<BufferedImage> cover) {
         this.initial = initial;
@@ -85,7 +93,8 @@ public final class LauncherWindow {
         addPage(bar, group, "Mods", modsPage());
         addPage(bar, group, "Graphics", graphicsPage());
         addPage(bar, group, "Game and sound", gamePage());
-        addPage(bar, group, "Saves", SavesPage.create(initial.saves()));
+        addPage(bar, group, "Controllers", ControllersPage.create(initial.pad()));
+        addPage(bar, group, "Files and backups", SavesPage.create(initial.saves(), initial.config(), this));
         show("Mods");
 
         styles.addActionListener(e -> refresh());
@@ -118,6 +127,16 @@ public final class LauncherWindow {
 
     JDialog dialog() {
         return dialog;
+    }
+
+    Next next() {
+        return next;
+    }
+
+    /** Closes the window, to come back with other settings. */
+    void leave(Next next) {
+        this.next = next;
+        dialog.dispose();
     }
 
     void show(String page) {
@@ -166,13 +185,14 @@ public final class LauncherWindow {
             mods.put(mod, box);
             JComponent row = modRow(mod, box);
             // The parts of the main fix are indented below it.
-            row.setBorder(BorderFactory.createEmptyBorder(4, mod == GameMod.REVENANT ? 0 : 28, 4, 0));
+            row.setBorder(BorderFactory.createEmptyBorder(2, mod == GameMod.REVENANT ? 0 : 28, 2, 0));
             rows.add(row);
         }
         return stack(card("MODS", rows), card("ALWAYS INCLUDED WITH MODERN PC FIX", List.of(
                 included("Steam version starts", "Corrects the crash before the first screen."),
                 included("Health bar", "No more torn triangles in the corner."),
-                included("Xbox One and Series pads", "Block on RT, rewind on LT, camera on the right stick."))));
+                included("Xbox One and Series pads", "Block on RT, rewind on LT, camera on the right stick."),
+                included("Skip cinematic videos", "Esc, Space or Enter; on a pad A, B or Start."))));
     }
 
     private JComponent modRow(GameMod mod, JCheckBox box) {
@@ -215,6 +235,21 @@ public final class LauncherWindow {
         List<JComponent> sound = new ArrayList<>(optionRows(GameOption.Tab.SOUND));
         sound.add(small("Language: in Steam, right-click the game, Properties, General.", Theme.MUTED));
         return stack(optionsCard("GAMEPLAY AND CONTROLS", GameOption.Tab.GAME), card("SOUND AND SUBTITLES", sound));
+    }
+
+    JComponent folderCard() {
+        JLabel folder = small("", Theme.TEXT);
+        folder.putClientProperty("html.disable", true);
+        folder.setText(initial.gameDir().toString());
+        folder.setToolTipText(initial.gameDir().toString());
+        folder.setPreferredSize(new Dimension(360, 20));
+        JButton change = Theme.button("Change…");
+        change.getAccessibleContext().setAccessibleName("Change the folder of the game");
+        change.addActionListener(e -> leave(Next.CHOOSE_FOLDER));
+        JPanel row = clear(new JPanel(new BorderLayout(12, 0)));
+        row.add(folder, BorderLayout.CENTER);
+        row.add(change, BorderLayout.EAST);
+        return card("GAME FOLDER", List.of(row));
     }
 
     private JComponent optionsCard(String title, GameOption.Tab tab) {
@@ -373,7 +408,7 @@ public final class LauncherWindow {
         play.setPreferredSize(new Dimension(ArtPanel.WIDTH - 2 * MARGIN - 16, 58));
         play.addActionListener(e -> {
             choice = collect();
-            dialog.dispose();
+            leave(Next.PLAY);
         });
         dialog.getRootPane().setDefaultButton(play);
         dialog.getRootPane().registerKeyboardAction(e -> dialog.dispose(),

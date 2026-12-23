@@ -1,5 +1,7 @@
 package dev.cek32.popwwlauncher;
 
+import static org.junit.jupiter.api.Assertions.assertSame;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -80,5 +82,39 @@ class GamepadFixTest {
         out.putFloat(0.44f).putFloat(1f).put("rest".getBytes());
         out.putInt(34, GamepadFix.checksum(out.array(), 38, length));
         return out.array();
+    }
+
+    @Test
+    void movesAProfilesButtonsToTheConnectedPadAndKeepsTheChoice() {
+        byte[] xbox = GamepadFix.corrected(profile(GamepadFix.UNKNOWN_PAD));
+        byte[] moved = GamepadFix.following(xbox, PadBrand.Id.STEAM);
+        assertEquals(xbox.length, moved.length);
+        assertSame(moved, GamepadFix.following(moved, PadBrand.Id.STEAM));
+        byte[] back = GamepadFix.following(moved, new PadBrand.Id(0x045e, 0x02ff));
+        assertArrayEquals(moved, GamepadFix.following(back, PadBrand.Id.STEAM));
+    }
+
+    @Test
+    void givesTheUsualButtonsToAProfileThatHasNone() {
+        byte[] bare = GamepadFix.following(profile(new int[0]), PadBrand.Id.STEAM);
+        ByteBuffer data = ByteBuffer.wrap(bare).order(ByteOrder.LITTLE_ENDIAN);
+        int first = GameProfiles.FIRST_SECTION + 12;
+        assertEquals(data.getInt(GameProfiles.FIRST_SECTION + 8),
+                GamepadFix.checksum(bare, first, data.getInt(GameProfiles.FIRST_SECTION + 4)));
+        int pads = 0;
+        for (int i = 0; i < data.getInt(first + 2); i++) {
+            pads += bare[first + 6 + 8 * i + 2] == 2 ? 1 : 0;
+        }
+        assertEquals(22, pads);
+    }
+
+    @Test
+    void findsThePadTheGameWillSee() {
+        String sony = "HID\\VID_054C&PID_0CE6&MI_03\\a";
+        String series = "HID\\VID_045E&PID_02FF&IG_00\\b";
+        assertEquals(Optional.of(PadBrand.Id.STEAM), PadBrand.seenByGame(sony, true));
+        assertEquals(Optional.empty(), PadBrand.seenByGame(sony, false));
+        assertEquals(Optional.of(new PadBrand.Id(0x045e, 0x02ff)), PadBrand.seenByGame(series, false));
+        assertEquals(Optional.empty(), PadBrand.seenByGame("", true));
     }
 }

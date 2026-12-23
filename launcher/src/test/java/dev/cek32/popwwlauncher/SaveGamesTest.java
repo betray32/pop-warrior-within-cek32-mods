@@ -45,6 +45,21 @@ class SaveGamesTest {
     }
 
     @Test
+    void deletesAProfileThatRestoreCanBringBack() throws IOException {
+        Path profile = save("mine");
+        saves().delete("Prince");
+        assertFalse(Files.exists(profile.getParent()));
+        assertEquals(1, copies("deleted-"));
+        Path zip;
+        try (Stream<Path> files = Files.list(temp.resolve("backups"))) {
+            zip = files.findFirst().orElseThrow();
+        }
+        saves().restore(zip);
+        assertEquals("mine", Files.readString(profile));
+        assertThrows(IOException.class, () -> saves().delete(".."));
+    }
+
+    @Test
     void keepsTheNewestCopiesAndOnlyWhenSomethingChanged() throws IOException, InterruptedException {
         for (int i = 0; i < SaveGames.KEPT + 3; i++) {
             save("save " + i);

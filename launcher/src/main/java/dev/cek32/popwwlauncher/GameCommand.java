@@ -4,14 +4,18 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The command Steam hands us through %command%, or the installed game if opened by hand. */
+/** The command Steam hands us through %command%, or the game in the folder the player chose. */
 public record GameCommand(List<String> command) {
 
-    /** @param installedGame POP2.EXE, only used when Steam gave no command */
-    public static GameCommand from(String[] args, Path installedGame) {
-        return new GameCommand(args.length > 0
-                ? List.of(args)
-                : List.of(installedGame.resolveSibling("PrinceOfPersia.exe").toString()));
+    /** @param folder the player's choice; Steam's command is only used when it starts the same game */
+    static GameCommand from(String[] args, Path folder) {
+        if (args.length > 0) {
+            GameCommand steam = new GameCommand(List.of(args));
+            if (folder.toAbsolutePath().normalize().equals(steam.gameDir().normalize())) {
+                return steam;
+            }
+        }
+        return new GameCommand(List.of(folder.resolve("PrinceOfPersia.exe").toString()));
     }
 
     public Path executable() {

@@ -86,6 +86,30 @@ final class SaveGames {
         }
     }
 
+    /** Removes a player's profile. A backup with only that profile is made first, so Restore brings it back. */
+    void delete(String profile) throws IOException {
+        Path directory = folder.resolve(profile);
+        if (!isFileName(profile) || !Files.isRegularFile(directory.resolve("Profile.DAT"))) {
+            throw new IOException("There is no profile with that name.");
+        }
+        List<Path> content = list(directory);
+        if (content.stream().anyMatch(Files::isDirectory)) {
+            throw new IOException("The profile's folder holds other folders; it was left as it is.");
+        }
+        Map<String, byte[]> files = new TreeMap<>();
+        for (Path file : content) {
+            String name = profile + "/" + file.getFileName();
+            if (wanted(name)) {
+                files.put(name, Files.readAllBytes(file));
+            }
+        }
+        write(backups.resolve("deleted-" + STAMP.format(LocalDateTime.now()) + ".zip"), files);
+        for (Path file : content) {
+            Files.delete(file);
+        }
+        Files.delete(directory);
+    }
+
     /** Keeps a copy when the saves changed since the last one, and only the newest copies. */
     void backUp() throws IOException {
         if (profiles().isEmpty()) {

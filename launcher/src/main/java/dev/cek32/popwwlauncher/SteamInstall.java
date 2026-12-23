@@ -10,10 +10,8 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Finds Steam and the game, which may live in any Steam library. */
+/** Finds Steam and its library folders. */
 public final class SteamInstall {
-
-    private static final String GAME = "steamapps/common/Prince of Persia The Warrior Within/POP2.EXE";
 
     private SteamInstall() {}
 
@@ -24,7 +22,8 @@ public final class SteamInstall {
         return matcher.find() ? Optional.of(Path.of(matcher.group(1).strip())) : Optional.empty();
     }
 
-    public static Optional<Path> findGame(Path steamDir) throws IOException {
+    /** Steam's own folder and the libraries the player added on other drives. */
+    static List<Path> libraries(Path steamDir) throws IOException {
         List<Path> libraries = new ArrayList<>(List.of(steamDir));
         Path index = steamDir.resolve("steamapps/libraryfolders.vdf");
         if (Files.isRegularFile(index)) {
@@ -34,6 +33,6 @@ public final class SteamInstall {
                 libraries.add(Path.of(matcher.group(1).replace("\\\\", "\\")));
             }
         }
-        return libraries.stream().map(l -> l.resolve(GAME)).filter(Files::isRegularFile).findFirst();
+        return libraries;
     }
 }

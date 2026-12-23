@@ -10,18 +10,34 @@ Modern fixes for the Steam version of the 2004 game, installed from one window.
 
 </div>
 
-## What you get
+## Improvements
 
-| | |
-|---|---|
-| **Runs on a modern PC** | No start-up crash, no 2004 launcher, any resolution, borderless or window |
-| **Picture** | True widescreen, smooth motion, fixed health bar, skippable intro logos and cutscenes |
-| **Controllers** | Xbox pads with block on RT, and your pad's buttons (Xbox or PlayStation) in the messages |
-| **Sound** | EAX surround on any sound card (also switch EAX on in the game's sound options) |
-| **Saved games** | Export, restore and automatic backups, because Steam has no cloud saves for this game |
-| **Options** | The game's own graphics, sound and gameplay settings, without starting it |
+**Starting and playing**
+- Starts on a modern PC: no crash before the first screen, and no 2004 launcher.
+- First boss crash fix: leaves out the video after the first boss, where the Steam version closes for many players.
+- Skips the company logos. Cinematics can be skipped with Esc, Space or Enter, or A, B or Start on a pad.
+- Loading screens end as soon as the level is ready.
 
-The launcher has four tabs: **Mods**, **Graphics**, **Game and sound** and **Saves**.
+**Picture and sound**
+- Any resolution, in borderless fullscreen, exclusive fullscreen or a window.
+- True widescreen, smooth motion at any refresh rate, and a health bar that is no longer torn.
+- EAX surround on any sound card (also switch EAX on in the game's sound options).
+
+**Controllers**
+- Xbox One and Series pads work, with block on RT, rewind on LT and the camera on the right stick.
+- Messages show the buttons of your pad, Xbox or PlayStation.
+- Your profile follows the pad you connect, so you can change pads halfway through the game.
+- A guide for each pad, which says if yours will not work and why.
+
+**Launcher**
+- Opens when you press Play in Steam, and finds the game on your drives by itself.
+- The game's graphics, sound and gameplay options, without starting the game.
+- Export, restore and delete saved games.
+- Export and restore the configuration as one file.
+- Automatic backups of both, because Steam has no cloud saves for this game.
+- Every fix has its own switch, and switching the main one off returns the original game files.
+
+The launcher has five tabs: **Mods**, **Graphics**, **Game and sound**, **Controllers** and **Files and backups**.
 
 ![Graphics settings](docs/launcher-graphics.png)
 
@@ -38,18 +54,32 @@ You need Windows 10 or 11 and the game on Steam. To build it: JDK 17+ and Maven.
 
        "C:\Games\PoPWWLauncher\PoPWWLauncher.exe" %command%
 
-4. Press **Play** in Steam.
+4. Press **Play** in Steam. The launcher asks where the game is, with the folder it found already chosen.
+   Confirm it, or press **Browse** to choose another.
+
+It asks again after you install a new version. To change the folder later, use the **Files and backups** tab.
 
 ## Good to know
 
-- Changes are made when you press **PLAY** in the launcher. Saves tab buttons act at once.
+- Changes are made when you press **PLAY** in the launcher. The buttons in **Files and backups** act at once.
 - Game options come from the profile you played last and apply to all profiles. On a new installation, start
   the game once first.
+- **Controllers:** the Controllers tab has the steps for each pad and says if yours would not work. In short, turn
+  Steam Input off for an Xbox pad; for a PlayStation pad turn it on, with the **Gamepad** layout.
 - **Button icons:** connect the pad before pressing PLAY. Start, Back and the sticks stay as words.
-  PlayStation pads need Steam Input. With both kinds connected, Xbox buttons are shown.
-- **Changing pads:** if a profile made with another pad has no buttons on the new one, create a new profile.
+  With both kinds connected, Xbox buttons are shown.
+- **Changing pads:** on PLAY, the launcher moves your profiles to the connected pad, keeping your button
+  choices. Plug the pad in before pressing PLAY.
+- **Deleting a profile:** in the Files and backups tab. A copy stays in the backups folder.
+- **Screenshots:** the game takes its own with Print Screen (BMP) or Ctrl + Print Screen (PNG), in the game folder.
+  The Steam overlay does not open because its publisher switched it off for this game.
 - **Language:** choose it in Steam (right-click the game → **Properties → General → Language**).
-- **Backups:** the last 10 are in `%LOCALAPPDATA%\PoPWWLauncher\saves`.
+- **First boss video:** the scene is only left out, not repaired. If you own a copy that works, such as the one from
+  the DVD, put it in `Video\Cine` as `CINE0102.BIK`; the launcher leaves other copies alone.
+- **Configuration file:** it holds your mods, screen settings and game options, but not the game's folder, so it also
+  works on another PC. Restoring keeps a copy of the current settings first.
+- **Backups:** the last 10 of each kind are in `%LOCALAPPDATA%\PoPWWLauncher\backups`, in `saves` and `config`.
+  They stay when you replace or delete the launcher.
 
 ## If something goes wrong
 
@@ -65,6 +95,8 @@ You need Windows 10 or 11 and the game on Steam. To build it: JDK 17+ and Maven.
 | `POP2.EXE`: one empty 8-byte header entry, and 42 bytes of code for the button icons | Switching Modern PC fix off |
 | `prince.bf`: 5 MB added at the end for the button icons | Switching the icons off |
 | `gamepads.dat` and profiles: Xbox One and Series pads (045E:02FF) get the usual buttons | Switching the fix off; for profiles, `<name>.Profile.cek32-backup` in `POPWWProfiles` |
+| The pad that the buttons in `POPWWProfiles` belong to | Pressing PLAY with the other pad |
+| `Video\Cine\CINE0102.BIK` is renamed to `CINE0102.BIK.off` | Switching First boss crash fix off |
 | Game options in `POPWWProfiles` | Changing them back, or the `.cek32-backup` files |
 
 To uninstall: switch **Modern PC fix** off and press PLAY, then remove the Steam launch
@@ -75,9 +107,9 @@ option, the launcher folder and `popww.ini`.
 Checked with Steam build 252078.
 
 - **Confirmed in game:** start-up, health bar, block on RT with an Xbox Series pad, a PS5 pad through Steam Input,
-  borderless, Xbox button icons.
-- **Confirmed outside the game:** export and restore of saves; uninstalling returns the original files.
-- **Not confirmed yet:** PlayStation icons, changed game options, EAX, Steam overlay
+  borderless, Xbox and PlayStation button icons.
+- **Confirmed outside the game:** export and restore of saves and of the configuration; uninstalling returns the original files.
+- **Not confirmed yet:** the first boss crash fix, changed game options, EAX, Steam overlay
   and screenshots.
 
 ## Credits
