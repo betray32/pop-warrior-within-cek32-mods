@@ -2,6 +2,8 @@ package dev.cek32.popwwlauncher;
 
 import java.util.List;
 
+import static dev.cek32.popwwlauncher.Language.tr;
+
 /** How the game is shown on screen. */
 public enum ScreenStyle {
     FULLSCREEN("Fullscreen", "Exclusive fullscreen, at any resolution your screen supports."),
@@ -37,6 +39,6 @@ public enum ScreenStyle {
 
     @Override
     public String toString() {
-        return label;
+        return tr(label);
     }
 }

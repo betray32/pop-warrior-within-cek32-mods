@@ -3,6 +3,8 @@ package dev.cek32.popwwlauncher;
 import java.util.Arrays;
 import java.util.List;
 
+import static dev.cek32.popwwlauncher.Language.tr;
+
 /**
  * Options of the game's own menus that the launcher can change, in display order.
  * Fog and texture quality are left out: which value means what could not be confirmed.
@@ -36,7 +38,7 @@ public enum GameOption {
     record Item(String label, int value) {
         @Override
         public String toString() {
-            return label;
+            return tr(label);
         }
     }
 

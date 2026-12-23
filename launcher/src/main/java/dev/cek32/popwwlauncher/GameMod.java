@@ -1,5 +1,7 @@
 package dev.cek32.popwwlauncher;
 
+import static dev.cek32.popwwlauncher.Language.tr;
+
 /** The mods in the pack, in display order. The window builds one switch for each. */
 public enum GameMod {
 
@@ -49,7 +51,7 @@ public enum GameMod {
     }
 
     String tooltip() {
-        return "<html><body style='width:240px; padding:4px'><b>" + title + "</b>"
-                + (author == null ? "" : "<br>" + author) + "<br><br>" + details + "</body></html>";
+        return "<html><body style='width:240px; padding:4px'><b>" + tr(title) + "</b>"
+                + (author == null ? "" : "<br>" + tr(author)) + "<br><br>" + tr(details) + "</body></html>";
     }
 }

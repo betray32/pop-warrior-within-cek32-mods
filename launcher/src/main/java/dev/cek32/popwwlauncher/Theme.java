@@ -24,6 +24,8 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 
+import static dev.cek32.popwwlauncher.Language.tr;
+
 /** Dark styling for the standard Swing controls: cold stone, bronze for text and blood red for what is on. */
 final class Theme {
 
@@ -126,7 +128,7 @@ final class Theme {
 
     /** A tab. It is a toggle button, so the keyboard and screen readers work as usual. */
     static JToggleButton tab(String text) {
-        JToggleButton tab = new JToggleButton(text) {
+        JToggleButton tab = new JToggleButton(tr(text)) {
             @Override
             protected void paintComponent(Graphics graphics) {
                 super.paintComponent(graphics);
@@ -151,6 +153,33 @@ final class Theme {
         tab.setBorder(BorderFactory.createEmptyBorder(8, 14, 12, 14));
         tab.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return tab;
+    }
+
+    /** One side of the switch between languages; it lies on the artwork, so it brings its own background. */
+    static JToggleButton language(String text) {
+        JToggleButton button = new JToggleButton(text) {
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                Graphics2D g = smooth(graphics);
+                if (isSelected()) {
+                    g.setColor(ACTIVE);
+                    g.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
+                }
+                if (isFocusOwner()) {
+                    g.setColor(TEXT);
+                    g.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 12, 12);
+                }
+                g.dispose();
+                super.paintComponent(graphics);
+            }
+        };
+        button.setFont(BODY.deriveFont(Font.BOLD, 12f));
+        button.setForeground(TEXT);
+        button.setContentAreaFilled(false);
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createEmptyBorder(6, 14, 6, 14));
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return button;
     }
 
     static JSlider style(JSlider slider) {
@@ -211,7 +240,7 @@ final class Theme {
 
     /** A quiet button, so that PLAY stays the one that stands out. */
     static JButton button(String text) {
-        JButton button = new JButton(text) {
+        JButton button = new JButton(tr(text)) {
             @Override
             protected void paintComponent(Graphics graphics) {
                 Graphics2D g = smooth(graphics);
@@ -236,7 +265,7 @@ final class Theme {
 
     /** For what cannot be taken back with one click. Grey until it may be pressed. */
     static JButton dangerButton(String text) {
-        JButton button = new JButton(text) {
+        JButton button = new JButton(tr(text)) {
             @Override
             protected void paintComponent(Graphics graphics) {
                 Graphics2D g = smooth(graphics);
@@ -260,7 +289,7 @@ final class Theme {
     }
 
     static JButton playButton(String text) {
-        JButton button = new JButton(text) {
+        JButton button = new JButton(tr(text)) {
             @Override
             protected void paintComponent(Graphics graphics) {
                 Graphics2D g = smooth(graphics);

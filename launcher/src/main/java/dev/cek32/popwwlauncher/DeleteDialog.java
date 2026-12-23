@@ -19,6 +19,8 @@ import java.awt.Font;
 import java.awt.Window;
 import java.awt.event.KeyEvent;
 
+import static dev.cek32.popwwlauncher.Language.tr;
+
 /** Asks twice before a profile is deleted: the button that opens it, then the profile's name typed out. */
 final class DeleteDialog {
 
@@ -28,7 +30,7 @@ final class DeleteDialog {
     private boolean confirmed;
 
     DeleteDialog(Window owner, String name) {
-        dialog = new JDialog(owner, "Delete profile", Dialog.ModalityType.APPLICATION_MODAL);
+        dialog = new JDialog(owner, tr("Delete profile"), Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setUndecorated(true);
 
         JPanel content = new JPanel();
@@ -38,7 +40,7 @@ final class DeleteDialog {
                 BorderFactory.createMatteBorder(4, 1, 1, 1, Theme.ACTIVE),
                 BorderFactory.createEmptyBorder(22, 26, 20, 26)));
 
-        JLabel title = Theme.text(new JLabel("Delete this profile?"), Theme.TEXT);
+        JLabel title = Theme.text(new JLabel(tr("Delete this profile?")), Theme.TEXT);
         title.setFont(Theme.BODY.deriveFont(Font.BOLD, 19f));
         JLabel who = new JLabel();
         who.putClientProperty("html.disable", true); // the name is the player's text
@@ -47,10 +49,10 @@ final class DeleteDialog {
         who.setFont(Theme.BODY.deriveFont(Font.BOLD, 15f));
         add(content, title, 0);
         add(content, who, 8);
-        add(content, Theme.text(new JLabel("Its saved game and settings leave the game."), Theme.MUTED), 12);
-        add(content, Theme.text(new JLabel("A copy stays in the backups folder; Restore brings it back."),
+        add(content, Theme.text(new JLabel(tr("Its saved game and settings leave the game.")), Theme.MUTED), 12);
+        add(content, Theme.text(new JLabel(tr("A copy stays in the backups folder; Restore brings it back.")),
                 Theme.MUTED), 2);
-        add(content, Theme.text(new JLabel("Type the profile's name to confirm:"), Theme.TEXT), 16);
+        add(content, Theme.text(new JLabel(tr("Type the profile's name to confirm:")), Theme.TEXT), 16);
 
         typed.setFont(Theme.BODY.deriveFont(14f));
         typed.setBackground(Theme.FIELD);
@@ -59,7 +61,7 @@ final class DeleteDialog {
         typed.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Theme.FIELD.brighter()),
                 BorderFactory.createEmptyBorder(7, 9, 7, 9)));
         typed.setMaximumSize(typed.getPreferredSize());
-        typed.getAccessibleContext().setAccessibleName("Name of the profile to delete");
+        typed.getAccessibleContext().setAccessibleName(tr("Name of the profile to delete"));
         typed.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {

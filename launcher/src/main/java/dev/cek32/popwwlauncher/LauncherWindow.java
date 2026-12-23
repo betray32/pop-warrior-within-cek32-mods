@@ -36,8 +36,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
+
+import static dev.cek32.popwwlauncher.Language.tr;
 
 /** The window. It only collects choices; only the tab for backups touches the game's files. */
 public final class LauncherWindow {
@@ -51,12 +54,13 @@ public final class LauncherWindow {
      *
      * @param modsAvailable false when revenant-popww cannot be installed in this game folder
      * @param pad           says how the connected pad is doing; slow
+     * @param language      told when the player changes it
      * @param options       current values from the player's profile; empty when there is none yet
      */
     public record Setup(List<Resolution> resolutions, Resolution selected, Resolution desktop,
                         ScreenStyle style,
                         boolean modsAvailable, Set<GameMod> mods, Map<GameOption, Integer> options, SaveGames saves,
-                        Supplier<String> pad, ConfigBackup config, Path gameDir) {}
+                        Supplier<String> pad, ConfigBackup config, Path gameDir, Consumer<Language> language) {}
 
     /** @param changedOptions only those the player moved away from their current value */
     public record Choice(Resolution resolution, ScreenStyle style, Set<GameMod> mods,
@@ -70,11 +74,16 @@ public final class LauncherWindow {
     private final Map<GameOption, IntSupplier> options = new EnumMap<>(GameOption.class);
     private final Map<String, JToggleButton> tabs = new LinkedHashMap<>();
     private final CardLayout pageLayout = new CardLayout();
-    private final JPanel pages = clear(new JPanel(pageLayout));
+    private JPanel pages;
     private final JLabel status = small("", Theme.TEXT);
     private final JLabel displayNote = small("", Theme.MUTED);
     private final JComboBox<ScreenStyle> styles = Theme.style(new JComboBox<>(ScreenStyle.values()));
     private final JComboBox<Resolution> resolutions;
+    private final Optional<BufferedImage> cover;
+    /** What the switches and options show when the window is built, also again in another language. */
+    private Set<GameMod> shownMods;
+    private final Map<GameOption, Integer> shownOptions = new EnumMap<>(GameOption.class);
+    private String page = "Mods";
     private Choice choice;
     private Next next = Next.CLOSE;
 
@@ -83,11 +92,30 @@ public final class LauncherWindow {
 
     public LauncherWindow(Setup initial, Optional<BufferedImage> cover) {
         this.initial = initial;
+        this.cover = cover;
+        shownMods = initial.mods();
+        shownOptions.putAll(initial.options());
         Theme.styleToolTips();
         resolutions = Theme.style(new JComboBox<>(initial.resolutions().toArray(Resolution[]::new)));
         styles.setSelectedItem(initial.style());
         resolutions.setSelectedItem(initial.selected());
+        styles.addActionListener(e -> refresh());
+        resolutions.addActionListener(e -> refresh());
+        build();
 
+        dialog.setIconImages(AppIcon.images());
+        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        dialog.setResizable(false);
+        dialog.pack();
+        dialog.setLocationRelativeTo(null);
+    }
+
+    private void build() {
+        mods.clear();
+        summaries.clear();
+        options.clear();
+        tabs.clear();
+        pages = clear(new JPanel(pageLayout));
         JPanel bar = clear(new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0)));
         ButtonGroup group = new ButtonGroup();
         addPage(bar, group, "Mods", modsPage());
@@ -95,10 +123,7 @@ public final class LauncherWindow {
         addPage(bar, group, "Game and sound", gamePage());
         addPage(bar, group, "Controllers", ControllersPage.create(initial.pad()));
         addPage(bar, group, "Files and backups", SavesPage.create(initial.saves(), initial.config(), this));
-        show("Mods");
-
-        styles.addActionListener(e -> refresh());
-        resolutions.addActionListener(e -> refresh());
+        show(page);
         refresh();
 
         JPanel right = clear(new JPanel(new BorderLayout(0, 14)));
@@ -112,11 +137,45 @@ public final class LauncherWindow {
         root.add(right, BorderLayout.CENTER);
 
         dialog.setContentPane(root);
-        dialog.setIconImages(AppIcon.images());
-        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
-        dialog.setResizable(false);
-        dialog.pack();
-        dialog.setLocationRelativeTo(null);
+    }
+
+    /** Builds the window again in the other language, with everything the player had changed in it. */
+    void use(Language language) {
+        Language.use(language);
+        shownMods = selectedMods();
+        options.forEach((option, value) -> shownOptions.put(option, value.getAsInt()));
+        build();
+        dialog.validate();
+        dialog.repaint();
+        initial.language().accept(language);
+    }
+
+    private JComponent languages() {
+        JPanel both = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0)) {
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                Graphics2D g = (Graphics2D) graphics.create();
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setColor(new Color(13, 14, 17, 200));
+                g.fillRoundRect(0, 0, getWidth(), getHeight(), 18, 18);
+                g.dispose();
+            }
+        };
+        both.setOpaque(false);
+        both.setBorder(BorderFactory.createEmptyBorder(3, 3, 3, 3));
+        ButtonGroup group = new ButtonGroup();
+        for (Language language : Language.values()) {
+            JToggleButton button = Theme.language(language.title);
+            button.setSelected(language == Language.current());
+            button.addActionListener(e -> {
+                if (language != Language.current()) {
+                    Spinner.cover(dialog.getRootPane(), tr("Changing the language…"), () -> use(language));
+                }
+            });
+            group.add(button);
+            both.add(button);
+        }
+        return both;
     }
 
     /** Blocks until the player presses play or closes the window. */
@@ -140,6 +199,7 @@ public final class LauncherWindow {
     }
 
     void show(String page) {
+        this.page = page;
         tabs.get(page).setSelected(true);
         pageLayout.show(pages, page);
     }
@@ -178,9 +238,9 @@ public final class LauncherWindow {
     private JComponent modsPage() {
         List<JComponent> rows = new ArrayList<>();
         for (GameMod mod : GameMod.values()) {
-            JCheckBox box = Theme.style(new JCheckBox(mod.title));
+            JCheckBox box = Theme.style(new JCheckBox(tr(mod.title)));
             box.setFont(Theme.BODY.deriveFont(Font.BOLD, 14f));
-            box.setSelected(initial.mods().contains(mod));
+            box.setSelected(shownMods.contains(mod));
             box.addItemListener(e -> refresh());
             mods.put(mod, box);
             JComponent row = modRow(mod, box);
@@ -200,7 +260,7 @@ public final class LauncherWindow {
                 ? "Not available: another version of this fix is in the game folder." : mod.summary;
         JLabel author = small(mod.author == null ? "" : mod.author, Theme.MUTED);
         JLabel text = small(summary, Theme.TEXT);
-        box.getAccessibleContext().setAccessibleDescription(summary);
+        box.getAccessibleContext().setAccessibleDescription(tr(summary));
         summaries.put(mod, text);
 
         JPanel top = clear(new JPanel(new BorderLayout(12, 0)));
@@ -219,7 +279,7 @@ public final class LauncherWindow {
 
     private static JComponent included(String title, String text) {
         JPanel row = clear(new JPanel(new BorderLayout(12, 0)));
-        JLabel name = Theme.text(new JLabel(title), Theme.TEXT);
+        JLabel name = Theme.text(new JLabel(tr(title)), Theme.TEXT);
         name.setPreferredSize(new Dimension(170, 20));
         row.add(name, BorderLayout.WEST);
         row.add(small(text, Theme.MUTED), BorderLayout.CENTER);
@@ -244,7 +304,7 @@ public final class LauncherWindow {
         folder.setToolTipText(initial.gameDir().toString());
         folder.setPreferredSize(new Dimension(360, 20));
         JButton change = Theme.button("Change…");
-        change.getAccessibleContext().setAccessibleName("Change the folder of the game");
+        change.getAccessibleContext().setAccessibleName(tr("Change the folder of the game"));
         change.addActionListener(e -> leave(Next.CHOOSE_FOLDER));
         JPanel row = clear(new JPanel(new BorderLayout(12, 0)));
         row.add(folder, BorderLayout.CENTER);
@@ -275,7 +335,7 @@ public final class LauncherWindow {
     }
 
     private JComponent field(GameOption option) {
-        Integer value = initial.options().get(option);
+        Integer value = shownOptions.get(option);
         if (option.isPercentage()) {
             JSlider slider = Theme.style(new JSlider(option.min, option.max, value == null ? 100 : value));
             JLabel number = Theme.text(new JLabel("", JLabel.RIGHT), Theme.TEXT);
@@ -284,7 +344,7 @@ public final class LauncherWindow {
             slider.addChangeListener(e -> show.run());
             show.run();
             slider.setEnabled(value != null);
-            slider.getAccessibleContext().setAccessibleName(option.title);
+            slider.getAccessibleContext().setAccessibleName(tr(option.title));
             if (value != null) {
                 options.put(option, slider::getValue);
             }
@@ -327,13 +387,13 @@ public final class LauncherWindow {
         });
         styles.setEnabled(active);
         resolutions.setEnabled(active && style != ScreenStyle.BORDERLESS);
-        displayNote.setText(active ? style.note
-                : "Needs Modern PC fix. The game's own launcher and options are used instead.");
-        status.setText(active ? style + "  ·  " + fitted : "Original game, without fixes");
+        displayNote.setText(tr(active ? style.note
+                : "Needs Modern PC fix. The game's own launcher and options are used instead."));
+        status.setText(active ? style + "  ·  " + fitted : tr("Original game, without fixes"));
     }
 
     static JLabel small(String text, Color color) {
-        JLabel label = Theme.text(new JLabel(text), color);
+        JLabel label = Theme.text(new JLabel(tr(text)), color);
         label.setFont(Theme.BODY.deriveFont(12f));
         return label;
     }
@@ -345,7 +405,7 @@ public final class LauncherWindow {
 
     private static JComponent row(String text, JComponent field) {
         JPanel row = clear(new JPanel(new BorderLayout(12, 0)));
-        JLabel label = Theme.text(new JLabel(text), Theme.TEXT);
+        JLabel label = Theme.text(new JLabel(tr(text)), Theme.TEXT);
         label.setLabelFor(field);
         field.setPreferredSize(new Dimension(270, 30));
         row.add(label, BorderLayout.CENTER);
@@ -387,7 +447,7 @@ public final class LauncherWindow {
         c.weightx = 1;
         c.fill = GridBagConstraints.HORIZONTAL;
         c.insets = new Insets(0, 0, 8, 0);
-        JLabel name = Theme.text(new JLabel(title), Theme.ACCENT);
+        JLabel name = Theme.text(new JLabel(tr(title)), Theme.ACCENT);
         name.setFont(Theme.BODY.deriveFont(Font.BOLD, 12f));
         card.add(name, c);
         c.insets = new Insets(4, 0, 4, 0);
@@ -419,6 +479,9 @@ public final class LauncherWindow {
         GridBagConstraints c = new GridBagConstraints();
         c.gridx = 0;
         c.weightx = 1;
+        c.anchor = GridBagConstraints.NORTHWEST;
+        c.insets = new Insets(24, MARGIN, 0, 0);
+        hero.add(languages(), c);
         c.weighty = 1;
         c.anchor = GridBagConstraints.SOUTHWEST;
         c.insets = new Insets(0, MARGIN, 0, 0);

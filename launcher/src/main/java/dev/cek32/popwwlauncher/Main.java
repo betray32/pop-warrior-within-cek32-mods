@@ -46,6 +46,7 @@ public final class Main {
         Path stateDir = stateDir();
         Path settingsFile = stateDir.resolve("launcher.properties");
         Properties settings = load(settingsFile);
+        Language.use(Language.of(settings.getProperty("language")));
 
         Optional<Path> steamDir = SteamInstall.steamDir(runner);
         Path launcherDir = launcherDir();
@@ -123,7 +124,14 @@ public final class Main {
                 available, mods, options, saves,
                 () -> ControllersPage.status(PadBrand.devices(runner), steamInput(steamDir),
                         steamDir.isPresent() && SteamLayout.sendsKeys(steamDir.get(), SteamLayout.entry(System.getenv()))),
-                config, game.gameDir());
+                config, game.gameDir(), language -> {
+                    settings.setProperty("language", language.code);
+                    try {
+                        save(settings, settingsFile);
+                    } catch (IOException e) {
+                        System.err.println("Could not remember the language: " + e);
+                    }
+                });
         Optional<BufferedImage> cover = CoverArt.load(launcherDir, steamDir);
         AtomicReference<LauncherWindow> shown = new AtomicReference<>();
         AtomicReference<Optional<LauncherWindow.Choice>> answer = new AtomicReference<>();

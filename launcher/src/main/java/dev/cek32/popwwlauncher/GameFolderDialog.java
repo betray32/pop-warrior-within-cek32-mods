@@ -23,6 +23,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
+import static dev.cek32.popwwlauncher.Language.tr;
+
 /** Asks where the game is. The drives are searched meanwhile, and what turns up is offered. */
 final class GameFolderDialog {
 
@@ -51,14 +53,15 @@ final class GameFolderDialog {
                 BorderFactory.createMatteBorder(4, 1, 1, 1, Theme.ACTIVE),
                 BorderFactory.createEmptyBorder(22, 26, 20, 26)));
 
-        JLabel title = Theme.text(new JLabel("Where is Warrior Within installed?"), Theme.TEXT);
+        JLabel title = Theme.text(new JLabel(tr("Where is Warrior Within installed?")), Theme.TEXT);
         title.setFont(Theme.BODY.deriveFont(Font.BOLD, 19f));
         add(content, title, 0);
-        add(content, Theme.text(new JLabel("The fixes are put into the game in this folder right away. You can change it later."),
+        add(content, Theme.text(new JLabel(tr(
+                "The fixes are put into the game in this folder right away. You can change it later.")),
                 Theme.MUTED), 4);
 
         JComboBox<Path> list = Theme.style(new JComboBox<>(folders));
-        list.getAccessibleContext().setAccessibleName("Folder of the game");
+        list.getAccessibleContext().setAccessibleName(tr("Folder of the game"));
         list.addActionListener(e -> use.setEnabled(folders.getSelectedItem() != null));
         list.addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
             @Override
@@ -117,14 +120,14 @@ final class GameFolderDialog {
             @Override
             protected void process(List<Path> found) {
                 found.forEach(GameFolderDialog.this::offer);
-                status.setText("Found the game. Still searching your other drives…");
+                status.setText(tr("Found the game. Still searching your other drives…"));
             }
 
             @Override
             protected void done() {
                 int count = folders.getSize();
-                status.setText(count == 0 ? "The game was not found. Press Browse and choose its folder."
-                        : count == 1 ? "Found the game." : "Found " + count + " folders. Choose one from the list.");
+                status.setText(count == 0 ? tr("The game was not found. Press Browse and choose its folder.")
+                        : count == 1 ? tr("Found the game.") : tr("Found %d folders. Choose one from the list.", count));
             }
         };
     }
@@ -161,7 +164,7 @@ final class GameFolderDialog {
 
     private void browse() {
         JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("Choose the folder of Warrior Within");
+        chooser.setDialogTitle(tr("Choose the folder of Warrior Within"));
         chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
         if (folders.getSelectedItem() instanceof Path current) {
             chooser.setSelectedFile(current.toFile());
@@ -173,7 +176,7 @@ final class GameFolderDialog {
         if (!GameLocator.isGame(folder)) {
             search.cancel(true);
             status.setForeground(Theme.ACCENT);
-            status.setText("That folder has no POP2.EXE and PrinceOfPersia.exe. Choose another one.");
+            status.setText(tr("That folder has no POP2.EXE and PrinceOfPersia.exe. Choose another one."));
             return;
         }
         touched = true;

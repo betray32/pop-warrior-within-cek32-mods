@@ -16,18 +16,20 @@ import java.util.Optional;
 /**
  * Draws the window to an image without showing it. Not a test.
  * Arguments: output.png, folder with a cover.jpg (or Steam's folder, or "-"), tab name, and "off" to switch the
- * main fix off "new" for a game without a profile, "folder" or
+ * main fix off "new" for a game without a profile, "spinner", "folder" or
  * "folder-none" for the question about the game's folder.
+ * -Dlanguage=pt shows it in Portuguese.
  */
 public final class Preview {
 
     public static void main(String[] args) throws Exception {
         UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        Language.use(Language.of(System.getProperty("language", "en")));
         Resolution desktop = new Resolution(2560, 1440);
         Path art = Path.of(args[1].equals("-") ? "missing" : args[1]);
         boolean off = args.length > 3 && args[3].equals("off");
         Map<GameOption, Integer> options = new EnumMap<>(GameOption.class);
-        if (args.length < 4 || off || args[3].equals("delete")) {
+        if (args.length < 4 || off || args[3].equals("delete") || args[3].equals("spinner")) {
             for (GameOption option : GameOption.values()) {
                 options.put(option, option.isPercentage() ? 100 : option.items.get(0).value());
             }
@@ -35,7 +37,7 @@ public final class Preview {
         EnumSet<GameMod> mods = off
                 ? EnumSet.complementOf(EnumSet.of(GameMod.REVENANT)) : EnumSet.allOf(GameMod.class);
         Path game = java.nio.file.Files.createTempDirectory("preview");
-        if (args.length < 4 || off || args[3].equals("delete")) {
+        if (args.length < 4 || off || args[3].equals("delete") || args[3].equals("spinner")) {
             java.nio.file.Files.write(java.nio.file.Files.createDirectories(game.resolve("POPWWProfiles/Prince"))
                     .resolve("Profile.DAT"), new byte[1]);
         }
@@ -47,7 +49,8 @@ public final class Preview {
                     true, mods, options, saves, () -> status,
                     new ConfigBackup(game.resolve("popww.ini"), new GameProfiles(game), game.resolve("backups/config"),
                             desktop),
-                    Path.of("D:\\SteamLibrary\\steamapps\\common\\Prince of Persia The Warrior Within")), CoverArt.load(art, Optional.of(art)))));
+                    Path.of("D:\\SteamLibrary\\steamapps\\common\\Prince of Persia The Warrior Within"),
+                    language -> {}), CoverArt.load(art, Optional.of(art)))));
         java.util.concurrent.atomic.AtomicReference<GameFolderDialog> folder = new java.util.concurrent.atomic.AtomicReference<>();
         if (args.length > 3 && args[3].startsWith("folder")) {
             SwingUtilities.invokeAndWait(() -> folder.set(new GameFolderDialog(Optional.empty(), found -> {
@@ -74,6 +77,12 @@ public final class Preview {
                     BufferedImage.TYPE_INT_RGB);
             Graphics2D g = image.createGraphics();
             content.printAll(g);
+            if (args.length > 3 && args[3].equals("spinner")) {
+                Spinner spinner = new Spinner(Language.tr("Changing the language…"));
+                spinner.setSize(content.getSize());
+                spinner.at(400, 1);
+                spinner.paint(g);
+            }
             g.dispose();
             try {
                 ImageIO.write(image, "png", Path.of(args[0]).toFile());

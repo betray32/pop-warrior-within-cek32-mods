@@ -30,5 +30,7 @@ Read `README.md` and `docs/mods.md`.
 - A player's folder in `POPWWProfiles` must hold only the game's files, or the game cannot delete the profile.
 
 ## Development
+Texts of the window are written in English in the code and translated by `Language.tr`; a new text also needs its line in
+`portuguese.txt`, or `LanguageTest` fails.
 `cd launcher && mvn package` (Java 17+). `launcher/build.ps1` produces the Windows executable.
 Test-scope tools: `Preview` draws the window to a PNG, `IconFile` regenerates `icon.ico`.
