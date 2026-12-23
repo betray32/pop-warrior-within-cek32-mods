@@ -15,3 +15,6 @@ if ($LASTEXITCODE -ne 0) { throw 'jpackage failed' }
 
 # revenant-popww by Dennis Waldherr (MIT) with DSOAL and OpenAL Soft (LGPL), shipped unmodified with their licenses.
 Copy-Item -Recurse ..\third_party\revenant-popww dist\PoPWWLauncher\revenant-popww
+
+# Your own artwork for the window. It is not in the repository, because we may not redistribute it.
+if (Test-Path cover.jpg) { Copy-Item cover.jpg dist\PoPWWLauncher\ }

@@ -3,11 +3,13 @@ package dev.cek32.popwwlauncher;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
  * Installs or removes revenant-popww, by Dennis Waldherr (MIT), which ships unmodified with the launcher.
+ * The installed popww.dll gets {@link HudFix}.
  * Its starter goes in under its own name, so the game's PrinceOfPersia.exe is never replaced.
  * A file that is there already but is not ours is never touched.
  */
@@ -53,11 +55,18 @@ public final class Revenant {
         for (Map.Entry<String, String> file : FILES.entrySet()) {
             Path ours = bundled.resolve(file.getKey());
             Path theirs = gameDir.resolve(file.getValue());
-            if (!Files.isRegularFile(ours) || Files.exists(theirs) && Files.mismatch(ours, theirs) >= 0) {
+            if (!Files.isRegularFile(ours) || Files.exists(theirs) && Files.mismatch(ours, theirs) >= 0
+                    && !Arrays.equals(installed(file.getKey()), Files.readAllBytes(theirs))) {
                 return false;
             }
         }
         return true;
+    }
+
+    /** What a packaged file looks like in the game folder. */
+    private byte[] installed(String name) throws IOException {
+        byte[] content = Files.readAllBytes(bundled.resolve(name));
+        return name.equals("popww.dll") ? HudFix.apply(content) : content;
     }
 
     public void setEnabled(boolean enabled) throws IOException {
@@ -67,8 +76,10 @@ public final class Revenant {
         if (enabled) {
             for (Map.Entry<String, String> file : FILES.entrySet()) {
                 Path target = gameDir.resolve(file.getValue());
-                if (!Files.exists(target)) {
-                    Files.copy(bundled.resolve(file.getKey()), target);
+                byte[] content = installed(file.getKey());
+                // An unmodified popww.dll from an earlier launcher version is replaced too.
+                if (!Files.exists(target) || !Arrays.equals(content, Files.readAllBytes(target))) {
+                    Files.write(target, content);
                 }
             }
         } else {

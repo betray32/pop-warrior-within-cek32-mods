@@ -8,12 +8,12 @@ import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JList;
-import javax.swing.JScrollBar;
-import javax.swing.JScrollPane;
+import javax.swing.JSlider;
+import javax.swing.JToggleButton;
 import javax.swing.ToolTipManager;
 import javax.swing.UIManager;
 import javax.swing.plaf.basic.BasicComboBoxUI;
-import javax.swing.plaf.basic.BasicScrollBarUI;
+import javax.swing.plaf.basic.BasicSliderUI;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
@@ -24,20 +24,20 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 
-/** Dark styling with a sand accent for the standard Swing controls. */
+/** Dark styling for the standard Swing controls: cold stone, bronze for text and blood red for what is on. */
 final class Theme {
 
-    static final Color BACKGROUND = new Color(16, 13, 11);
-    static final Color CARD = new Color(29, 24, 20);
-    static final Color FIELD = new Color(47, 40, 33);
-    static final Color TEXT = new Color(240, 232, 220);
-    static final Color MUTED = new Color(178, 165, 148);
-    static final Color ACCENT = new Color(214, 160, 76);
-    static final Color ACCENT_HOVER = new Color(234, 184, 104);
+    static final Color BACKGROUND = new Color(13, 14, 17);
+    static final Color CARD = new Color(24, 26, 31);
+    static final Color FIELD = new Color(41, 44, 52);
+    static final Color TEXT = new Color(238, 234, 226);
+    static final Color MUTED = new Color(166, 167, 173);
+    static final Color ACCENT = new Color(217, 176, 116);
+    static final Color ACTIVE_HOVER = new Color(204, 52, 44);
     static final Font BODY = new Font("Segoe UI", Font.PLAIN, 13);
 
-    static final Color SELECTION = new Color(104, 73, 32);
-    static final Color ON_ACCENT = new Color(28, 18, 8);
+    static final Color SELECTION = new Color(112, 30, 28);
+    static final Color ACTIVE = new Color(176, 38, 32);
 
     private Theme() {}
 
@@ -73,7 +73,7 @@ final class Theme {
             @Override
             public Component getListCellRendererComponent(JList<?> list, Object value, int index,
                                                           boolean selected, boolean focus) {
-                super.getListCellRendererComponent(list, value, index, selected, focus);
+                super.getListCellRendererComponent(list, value == null ? "–" : value, index, selected, focus);
                 setBackground(index >= 0 && selected ? SELECTION : FIELD);
                 setForeground(combo.isEnabled() ? TEXT : MUTED);
                 setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
@@ -110,7 +110,7 @@ final class Theme {
             @Override
             public void paintIcon(Component c, Graphics graphics, int x, int y) {
                 Graphics2D g = smooth(graphics);
-                g.setColor(!box.isEnabled() ? FIELD : box.isSelected() ? ACCENT : FIELD.brighter());
+                g.setColor(!box.isEnabled() ? FIELD : box.isSelected() ? ACTIVE : FIELD.brighter());
                 g.fillRoundRect(x, y, 38, 20, 20, 20);
                 g.setColor(box.isEnabled() ? TEXT : MUTED);
                 g.fillOval(x + (box.isSelected() ? 20 : 2), y + 2, 16, 16);
@@ -124,6 +124,82 @@ final class Theme {
         return box;
     }
 
+    /** A tab. It is a toggle button, so the keyboard and screen readers work as usual. */
+    static JToggleButton tab(String text) {
+        JToggleButton tab = new JToggleButton(text) {
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                super.paintComponent(graphics);
+                Graphics2D g = smooth(graphics);
+                if (isSelected()) {
+                    g.setColor(ACTIVE);
+                    g.fillRoundRect(0, getHeight() - 3, getWidth(), 3, 3, 3);
+                }
+                if (isFocusOwner()) {
+                    g.setColor(MUTED);
+                    g.drawRoundRect(1, 4, getWidth() - 3, getHeight() - 12, 8, 8);
+                }
+                g.dispose();
+            }
+        };
+        tab.setFont(BODY.deriveFont(Font.BOLD, 14f));
+        tab.setForeground(MUTED);
+        tab.addChangeListener(e ->
+                tab.setForeground(tab.isSelected() || tab.getModel().isRollover() ? TEXT : MUTED));
+        tab.setContentAreaFilled(false);
+        tab.setFocusPainted(false);
+        tab.setBorder(BorderFactory.createEmptyBorder(8, 14, 12, 14));
+        tab.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return tab;
+    }
+
+    static JSlider style(JSlider slider) {
+        slider.setOpaque(false);
+        slider.setFocusable(true);
+        slider.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        slider.setUI(new BasicSliderUI(slider) {
+            @Override
+            protected Dimension getThumbSize() {
+                return new Dimension(16, 16);
+            }
+
+            @Override
+            public void paintFocus(Graphics g) {
+                // shown on the thumb
+            }
+
+            @Override
+            public void paintTrack(Graphics graphics) {
+                Graphics2D g = smooth(graphics);
+                int y = trackRect.y + trackRect.height / 2 - 2;
+                g.setColor(FIELD.brighter());
+                g.fillRoundRect(trackRect.x, y, trackRect.width, 4, 4, 4);
+                if (slider.isEnabled()) {
+                    g.setColor(ACTIVE);
+                    g.fillRoundRect(trackRect.x, y, thumbRect.x + 8 - trackRect.x, 4, 4, 4);
+                }
+                g.dispose();
+            }
+
+            @Override
+            public void paintThumb(Graphics graphics) {
+                Graphics2D g = smooth(graphics);
+                g.setColor(slider.isEnabled() ? TEXT : MUTED);
+                g.fillOval(thumbRect.x, thumbRect.y, 15, 15);
+                if (slider.isFocusOwner()) {
+                    g.setColor(ACTIVE_HOVER);
+                    g.fillOval(thumbRect.x + 4, thumbRect.y + 4, 7, 7);
+                }
+                g.dispose();
+            }
+        });
+        return slider;
+    }
+
+    static Color clear(Color color) {
+        return new Color(color.getRed(), color.getGreen(), color.getBlue(), 0);
+    }
+
     static void styleToolTips() {
         UIManager.put("ToolTip.background", FIELD);
         UIManager.put("ToolTip.foreground", TEXT);
@@ -133,60 +209,16 @@ final class Theme {
         ToolTipManager.sharedInstance().setDismissDelay(30_000);
     }
 
-    static JScrollPane scroll(JComponent content, Dimension size) {
-        JScrollPane pane = new JScrollPane(content, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
-                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        pane.setOpaque(false);
-        pane.getViewport().setOpaque(false);
-        pane.setBorder(BorderFactory.createEmptyBorder());
-        pane.setPreferredSize(size);
-        JScrollBar bar = pane.getVerticalScrollBar();
-        bar.setUnitIncrement(20);
-        bar.setOpaque(false);
-        bar.setPreferredSize(new Dimension(8, 0));
-        bar.setUI(new BasicScrollBarUI() {
-            @Override
-            protected void paintTrack(Graphics g, JComponent c, Rectangle bounds) {
-                // only the thumb is drawn
-            }
-
-            @Override
-            protected void paintThumb(Graphics graphics, JComponent c, Rectangle bounds) {
-                Graphics2D g = smooth(graphics);
-                g.setColor(MUTED);
-                g.fillRoundRect(bounds.x + 1, bounds.y, bounds.width - 2, bounds.height, 6, 6);
-                g.dispose();
-            }
-
-            @Override
-            protected JButton createDecreaseButton(int orientation) {
-                return noButton();
-            }
-
-            @Override
-            protected JButton createIncreaseButton(int orientation) {
-                return noButton();
-            }
-
-            private JButton noButton() {
-                JButton none = new JButton();
-                none.setPreferredSize(new Dimension(0, 0));
-                return none;
-            }
-        });
-        return pane;
-    }
-
     static JButton playButton(String text) {
         JButton button = new JButton(text) {
             @Override
             protected void paintComponent(Graphics graphics) {
                 Graphics2D g = smooth(graphics);
                 boolean hover = getModel().isRollover();
-                g.setColor(hover ? ACCENT_HOVER : ACCENT);
+                g.setColor(hover ? ACTIVE_HOVER : ACTIVE);
                 g.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
                 if (isFocusOwner()) {
-                    g.setColor(ON_ACCENT);
+                    g.setColor(TEXT);
                     g.drawRoundRect(3, 3, getWidth() - 7, getHeight() - 7, 10, 10);
                 }
                 g.dispose();
@@ -194,7 +226,7 @@ final class Theme {
             }
         };
         button.setFont(BODY.deriveFont(Font.BOLD, 18f));
-        button.setForeground(ON_ACCENT);
+        button.setForeground(TEXT);
         button.setContentAreaFilled(false);
         button.setFocusPainted(false);
         button.setBorder(BorderFactory.createEmptyBorder(10, 48, 10, 48));

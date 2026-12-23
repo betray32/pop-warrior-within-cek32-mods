@@ -19,6 +19,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
@@ -90,9 +91,11 @@ public final class Main {
         if (available && !"off".equals(settings.getProperty("fix"))) {
             mods.add(GameMod.REVENANT);
         }
+        GameProfiles profiles = new GameProfiles(game.gameDir());
+        Map<GameOption, Integer> options = profiles.read();
         LauncherWindow.Setup setup = new LauncherWindow.Setup(choices,
                 choices.contains(saved.resolution()) ? saved.resolution() : desktop, desktop, saved.style(),
-                languages, spanish ? language.current() : TextLanguage.ENGLISH, available, mods);
+                languages, spanish ? language.current() : TextLanguage.ENGLISH, available, mods, options);
         AtomicReference<Optional<LauncherWindow.Choice>> answer = new AtomicReference<>();
         SwingUtilities.invokeAndWait(() -> answer.set(
                 new LauncherWindow(setup, CoverArt.load(launcherDir, steamDir)).ask()));
@@ -107,6 +110,8 @@ public final class Main {
         boolean fixed = available && choice.mods().contains(GameMod.REVENANT);
         if (available) {
             revenant.setEnabled(fixed);
+            new ImportFix(game.gameDir()).setEnabled(fixed);
+            new GamepadFix(game.gameDir()).setEnabled(fixed);
             if (fixed) {
                 new FixSettings(choice.resolution(), choice.style(), choice.mods())
                         .write(revenant.settings(), desktop);
@@ -115,12 +120,23 @@ public final class Main {
             save(settings, settingsFile);
         }
 
-        // Wait for the game so Steam keeps counting play time.
-        new ProcessBuilder(fixed ? game.through(revenant.starter()) : game.command())
+        // After the pad correction, which works on the same files.
+        profiles.write(choice.changedOptions());
+
+        ProcessBuilder start = new ProcessBuilder(fixed ? game.through(revenant.starter()) : game.command())
                 .directory(game.gameDir().toFile())
-                .inheritIO()
-                .start()
-                .waitFor();
+                .inheritIO();
+        double scale = screen.getDefaultConfiguration().getDefaultTransform().getScaleX();
+        if (fixed && choice.style() != ScreenStyle.FULLSCREEN && scale > 1) {
+            // The game does not know about display scaling; Windows would enlarge and blur its window.
+            start.environment().put("__COMPAT_LAYER", "HighDpiAware");
+        }
+        Process running = start.start();
+        if (fixed && choice.style() == ScreenStyle.BORDERLESS) {
+            Borderless.start(stateDir, game.gameDir());
+        }
+        // Wait for the game so Steam keeps counting play time.
+        running.waitFor();
     }
 
     private static Resolution resolution(DisplayMode mode) {

@@ -10,6 +10,8 @@ import java.util.Set;
 public record FixSettings(Resolution resolution, ScreenStyle style, Set<GameMod> parts) {
 
     private static final String DISPLAY = "Display";
+    /** Our own section; revenant-popww ignores it. */
+    private static final String OURS = "CEK32";
 
     public static FixSettings read(Path file, Resolution desktop) throws IOException {
         IniFile ini = IniFile.open(file);
@@ -25,15 +27,19 @@ public record FixSettings(Resolution resolution, ScreenStyle style, Set<GameMod>
             }
         }
         boolean fullscreen = ini.number(DISPLAY, "Fullscreen").orElse(1) != 0;
-        return new FixSettings(resolution, fullscreen ? ScreenStyle.FULLSCREEN : ScreenStyle.WINDOW, parts);
+        boolean borderless = ini.number(OURS, "Borderless").orElse(0) != 0;
+        ScreenStyle style = fullscreen ? ScreenStyle.FULLSCREEN
+                : borderless ? ScreenStyle.BORDERLESS : ScreenStyle.WINDOW;
+        return new FixSettings(resolution, style, parts);
     }
 
     public void write(Path file, Resolution desktop) throws IOException {
         IniFile ini = IniFile.open(file);
-        boolean follow = resolution.equals(desktop);
+        boolean follow = style == ScreenStyle.BORDERLESS || resolution.equals(desktop);
         ini.set(DISPLAY, "Width", follow ? 0 : resolution.width());
         ini.set(DISPLAY, "Height", follow ? 0 : resolution.height());
         ini.set(DISPLAY, "Fullscreen", style == ScreenStyle.FULLSCREEN ? 1 : 0);
+        ini.set(OURS, "Borderless", style == ScreenStyle.BORDERLESS ? 1 : 0);
         for (GameMod mod : GameMod.values()) {
             if (mod.key != null) {
                 ini.set(mod.section, mod.key, parts.contains(mod) ? 1 : 0);

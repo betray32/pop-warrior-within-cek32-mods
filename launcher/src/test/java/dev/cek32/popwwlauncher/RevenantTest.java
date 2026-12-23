@@ -7,6 +7,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -50,6 +51,29 @@ class RevenantTest {
         revenant.setEnabled(true);
         revenant.setEnabled(false);
         assertEquals(Set.of("PrinceOfPersia.exe", "popww.dll"), names());
+    }
+
+    @Test
+    void correctsTheHudOnlyInTheInstalledLibrary() throws IOException {
+        Path real = Path.of("..", "third_party", "revenant-popww", "popww.dll");
+        Path packaged = temp.resolve("launcher/revenant-popww/popww.dll");
+        Files.copy(real, packaged, StandardCopyOption.REPLACE_EXISTING);
+        // Left there by the first launcher version.
+        Files.copy(real, game.resolve("popww.dll"));
+        revenant.setEnabled(true);
+
+        byte[] before = Files.readAllBytes(packaged);
+        byte[] after = Files.readAllBytes(game.resolve("popww.dll"));
+        assertEquals(before.length, after.length);
+        int changed = 0;
+        for (int i = 0; i < before.length; i++) {
+            changed += before[i] == after[i] ? 0 : 1;
+        }
+        assertEquals(4, changed);
+        assertEquals(-1, Files.mismatch(real, packaged));
+        assertTrue(revenant.canToggle());
+        revenant.setEnabled(false);
+        assertEquals(Set.of("PrinceOfPersia.exe"), names());
     }
 
     private Set<String> names() throws IOException {

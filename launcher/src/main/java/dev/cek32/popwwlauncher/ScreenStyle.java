@@ -4,21 +4,27 @@ import java.util.List;
 
 /** How the game is shown on screen. */
 public enum ScreenStyle {
-    FULLSCREEN("Fullscreen"),
-    WINDOW("Window");
+    FULLSCREEN("Fullscreen", "Exclusive fullscreen, at any resolution your screen supports."),
+    BORDERLESS("Borderless fullscreen", "Fills the main screen and lets you switch windows instantly."),
+    WINDOW("Window", "A normal window, smaller than the desktop.");
 
     private final String label;
+    final String note;
 
-    ScreenStyle(String label) {
+    ScreenStyle(String label, String note) {
         this.label = label;
+        this.note = note;
     }
 
     /**
-     * A window has a title bar, so it needs a resolution smaller than the desktop.
+     * Borderless always has the size of the desktop. A window has a title bar, so it must be smaller.
      *
      * @param choices available resolutions, largest first
      */
     public Resolution fit(Resolution selected, Resolution desktop, List<Resolution> choices) {
+        if (this == BORDERLESS) {
+            return desktop;
+        }
         if (this == FULLSCREEN || smaller(selected, desktop)) {
             return selected;
         }

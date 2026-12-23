@@ -47,6 +47,15 @@ class LauncherTest {
     }
 
     @Test
+    void borderlessIsAWindowOfTheSizeOfTheDesktop() throws IOException {
+        Path ini = temp.resolve("popww.ini");
+        assertEquals(QHD, ScreenStyle.BORDERLESS.fit(HD, QHD, List.of(QHD, HD)));
+        new FixSettings(QHD, ScreenStyle.BORDERLESS, EnumSet.noneOf(GameMod.class)).write(ini, QHD);
+        assertEquals(ScreenStyle.BORDERLESS, FixSettings.read(ini, QHD).style());
+        assertTrue(Files.readString(ini).contains("Fullscreen=0"));
+    }
+
+    @Test
     void windowNeedsAResolutionSmallerThanTheDesktop() {
         assertEquals(HD, ScreenStyle.WINDOW.fit(QHD, QHD, List.of(QHD, HD)));
         assertEquals(QHD, ScreenStyle.FULLSCREEN.fit(QHD, QHD, List.of(QHD, HD)));

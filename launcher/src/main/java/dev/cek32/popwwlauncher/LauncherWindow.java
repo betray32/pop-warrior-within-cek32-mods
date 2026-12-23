@@ -2,6 +2,7 @@ package dev.cek32.popwwlauncher;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
+import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
@@ -9,28 +10,39 @@ import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JSlider;
+import javax.swing.JToggleButton;
 import javax.swing.KeyStroke;
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.IntSupplier;
 
 /** The window. It only collects choices; it does not touch the game. */
 public final class LauncherWindow {
+
+    static final int MARGIN = 32;
+    private static final int PAGE_WIDTH = 560;
+    private static final int HEIGHT = 680;
 
     public record Language(String code, String label) {
         @Override
@@ -43,19 +55,26 @@ public final class LauncherWindow {
      * What the window starts with.
      *
      * @param modsAvailable false when revenant-popww cannot be installed in this game folder
+     * @param options       current values from the player's profile; empty when there is none yet
      */
     public record Setup(List<Resolution> resolutions, Resolution selected, Resolution desktop,
                         ScreenStyle style, List<Language> languages, String language,
-                        boolean modsAvailable, Set<GameMod> mods) {}
+                        boolean modsAvailable, Set<GameMod> mods, Map<GameOption, Integer> options) {}
 
-    public record Choice(Resolution resolution, ScreenStyle style, String language, Set<GameMod> mods) {}
+    /** @param changedOptions only those the player moved away from their current value */
+    public record Choice(Resolution resolution, ScreenStyle style, String language, Set<GameMod> mods,
+                         Map<GameOption, Integer> changedOptions) {}
 
     private final JDialog dialog =
             new JDialog((JDialog) null, "Prince of Persia: Warrior Within — CEK32 Launcher", true);
     private final Setup initial;
     private final Map<GameMod, JCheckBox> mods = new EnumMap<>(GameMod.class);
     private final Map<GameMod, JLabel> summaries = new EnumMap<>(GameMod.class);
-    private final JLabel modCount = Theme.text(new JLabel(), Theme.MUTED);
+    private final Map<GameOption, IntSupplier> options = new EnumMap<>(GameOption.class);
+    private final Map<String, JToggleButton> tabs = new LinkedHashMap<>();
+    private final CardLayout pageLayout = new CardLayout();
+    private final JPanel pages = clear(new JPanel(pageLayout));
+    private final JLabel status = small("", Theme.TEXT);
     private final JLabel displayNote = small("", Theme.MUTED);
     private final JComboBox<ScreenStyle> styles = Theme.style(new JComboBox<>(ScreenStyle.values()));
     private final JComboBox<Resolution> resolutions;
@@ -67,35 +86,32 @@ public final class LauncherWindow {
         Theme.styleToolTips();
         resolutions = Theme.style(new JComboBox<>(initial.resolutions().toArray(Resolution[]::new)));
         languages = Theme.style(new JComboBox<>(initial.languages().toArray(Language[]::new)));
-        JComponent modList = modList();
         styles.setSelectedItem(initial.style());
         resolutions.setSelectedItem(initial.selected());
         initial.languages().stream().filter(l -> l.code().equals(initial.language()))
                 .findFirst().ifPresent(languages::setSelectedItem);
-        styles.addActionListener(e -> fitResolution());
-        resolutions.addActionListener(e -> fitResolution());
-        fitResolution();
+
+        JPanel bar = clear(new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0)));
+        ButtonGroup group = new ButtonGroup();
+        addPage(bar, group, "Mods", modsPage());
+        addPage(bar, group, "Graphics", graphicsPage());
+        addPage(bar, group, "Language and sound", languagePage());
+        addPage(bar, group, "Game", gamePage());
+        show("Mods");
+
+        styles.addActionListener(e -> refresh());
+        resolutions.addActionListener(e -> refresh());
         refresh();
 
-        JLabel languageNote = small(html(initial.languages().size() > 1
-                ? "Uses the translation already in the game. Voices and some PC menus stay in English."
-                : "Only English was found in this copy of the game."), Theme.MUTED);
+        JPanel right = clear(new JPanel(new BorderLayout(0, 14)));
+        right.setBorder(BorderFactory.createEmptyBorder(24, 0, 28, 28));
+        right.setPreferredSize(new Dimension(PAGE_WIDTH + 28, HEIGHT));
+        right.add(bar, BorderLayout.NORTH);
+        right.add(pages, BorderLayout.CENTER);
 
-        JPanel settings = new JPanel(new GridLayout(1, 2, 16, 0));
-        settings.setOpaque(false);
-        settings.add(card("DISPLAY", null, row("Mode", styles), row("Resolution", resolutions), displayNote));
-        settings.add(card("GAME", null, row("Text", languages), languageNote));
-
-        JPanel cards = new JPanel(new BorderLayout(0, 16));
-        cards.setOpaque(false);
-        cards.setBorder(BorderFactory.createEmptyBorder(20, 12, 20, 20));
-        cards.add(card("MODS", modCount, modList), BorderLayout.CENTER);
-        cards.add(settings, BorderLayout.SOUTH);
-
-        JPanel root = new JPanel(new BorderLayout());
-        root.setBackground(Theme.BACKGROUND);
-        root.add(art(cover), BorderLayout.WEST);
-        root.add(cards, BorderLayout.CENTER);
+        ArtPanel root = new ArtPanel(cover);
+        root.add(hero(), BorderLayout.WEST);
+        root.add(right, BorderLayout.CENTER);
 
         dialog.setContentPane(root);
         dialog.setIconImages(AppIcon.images());
@@ -115,13 +131,20 @@ public final class LauncherWindow {
         return dialog;
     }
 
-    JCheckBox toggle(GameMod mod) {
-        return mods.get(mod);
+    void show(String page) {
+        tabs.get(page).setSelected(true);
+        pageLayout.show(pages, page);
     }
 
     Choice collect() {
+        Map<GameOption, Integer> changed = new EnumMap<>(GameOption.class);
+        options.forEach((option, value) -> {
+            if (value.getAsInt() != initial.options().get(option)) {
+                changed.put(option, value.getAsInt());
+            }
+        });
         return new Choice((Resolution) resolutions.getSelectedItem(), (ScreenStyle) styles.getSelectedItem(),
-                ((Language) languages.getSelectedItem()).code(), selectedMods());
+                ((Language) languages.getSelectedItem()).code(), selectedMods(), changed);
     }
 
     /** What the switches say, including those that are waiting for the main fix to be switched on. */
@@ -135,24 +158,32 @@ public final class LauncherWindow {
         return selected;
     }
 
-    private JComponent modList() {
-        JPanel list = new JPanel(new GridBagLayout());
-        list.setOpaque(false);
-        GridBagConstraints c = new GridBagConstraints();
-        c.gridx = 0;
-        c.weightx = 1;
-        c.fill = GridBagConstraints.HORIZONTAL;
+    private void addPage(JPanel bar, ButtonGroup group, String name, JComponent page) {
+        JToggleButton tab = Theme.tab(name);
+        tab.addActionListener(e -> show(name));
+        group.add(tab);
+        bar.add(tab);
+        tabs.put(name, tab);
+        pages.add(page, name);
+    }
+
+    private JComponent modsPage() {
+        List<JComponent> rows = new ArrayList<>();
         for (GameMod mod : GameMod.values()) {
             JCheckBox box = Theme.style(new JCheckBox(mod.title));
             box.setFont(Theme.BODY.deriveFont(Font.BOLD, 14f));
             box.setSelected(initial.mods().contains(mod));
             box.addItemListener(e -> refresh());
             mods.put(mod, box);
+            JComponent row = modRow(mod, box);
             // The parts of the main fix are indented below it.
-            c.insets = new Insets(5, mod == GameMod.REVENANT ? 0 : 28, 5, 0);
-            list.add(modRow(mod, box), c);
+            row.setBorder(BorderFactory.createEmptyBorder(4, mod == GameMod.REVENANT ? 0 : 28, 4, 0));
+            rows.add(row);
         }
-        return list;
+        return stack(card("MODS", rows), card("ALWAYS INCLUDED WITH MODERN PC FIX", List.of(
+                included("Steam version starts", "Corrects the crash before the first screen."),
+                included("Health bar", "No more torn triangles in the corner."),
+                included("Xbox One and Series pads", "Block on RT, rewind on LT, camera on the right stick."))));
     }
 
     private JComponent modRow(GameMod mod, JCheckBox box) {
@@ -161,15 +192,12 @@ public final class LauncherWindow {
         JLabel author = small(mod.author == null ? "" : mod.author, Theme.MUTED);
         JLabel text = small(summary, Theme.TEXT);
         box.getAccessibleContext().setAccessibleDescription(summary);
-
         summaries.put(mod, text);
 
-        JPanel top = new JPanel(new BorderLayout(12, 0));
-        top.setOpaque(false);
+        JPanel top = clear(new JPanel(new BorderLayout(12, 0)));
         top.add(box, BorderLayout.WEST);
         top.add(author, BorderLayout.EAST);
-        JPanel row = new JPanel(new BorderLayout(0, 1));
-        row.setOpaque(false);
+        JPanel row = clear(new JPanel(new BorderLayout(0, 1)));
         // Lines up with the mod name, after the switch.
         text.setBorder(BorderFactory.createEmptyBorder(0, 48, 0, 0));
         row.add(top, BorderLayout.NORTH);
@@ -180,9 +208,95 @@ public final class LauncherWindow {
         return row;
     }
 
-    /** Everything but the language depends on the main fix. */
+    private static JComponent included(String title, String text) {
+        JPanel row = clear(new JPanel(new BorderLayout(12, 0)));
+        JLabel name = Theme.text(new JLabel(title), Theme.TEXT);
+        name.setPreferredSize(new Dimension(170, 20));
+        row.add(name, BorderLayout.WEST);
+        row.add(small(text, Theme.MUTED), BorderLayout.CENTER);
+        return row;
+    }
+
+    private JComponent graphicsPage() {
+        return stack(card("SCREEN", List.of(row("Mode", styles), row("Resolution", resolutions), displayNote)),
+                optionsCard("QUALITY AND PICTURE", GameOption.Tab.GRAPHICS));
+    }
+
+    private JComponent languagePage() {
+        List<JComponent> language = new ArrayList<>(List.of(row("Text", languages)));
+        language.addAll(optionRows(GameOption.Tab.LANGUAGE));
+        language.add(small(initial.languages().size() > 1
+                ? "Uses the translation already in the game. Voices and some menus stay in English."
+                : "Only English was found in this copy of the game.", Theme.MUTED));
+        return stack(card("LANGUAGE", language), optionsCard("VOLUME", GameOption.Tab.SOUND));
+    }
+
+    private JComponent gamePage() {
+        return stack(optionsCard("GAMEPLAY AND CONTROLS", GameOption.Tab.GAME));
+    }
+
+    private JComponent optionsCard(String title, GameOption.Tab tab) {
+        List<JComponent> rows = optionRows(tab);
+        rows.add(note());
+        return card(title, rows);
+    }
+
+    private JLabel note() {
+        return small(initial.options().isEmpty()
+                ? "Start the game once and create a profile. After that you can change these here."
+                : "The same options as in the game's menus. They apply to all your profiles.", Theme.MUTED);
+    }
+
+    private List<JComponent> optionRows(GameOption.Tab tab) {
+        List<JComponent> rows = new ArrayList<>();
+        for (GameOption option : GameOption.values()) {
+            if (option.tab == tab) {
+                rows.add(row(option.title, field(option)));
+            }
+        }
+        return rows;
+    }
+
+    private JComponent field(GameOption option) {
+        Integer value = initial.options().get(option);
+        if (option.isPercentage()) {
+            JSlider slider = Theme.style(new JSlider(option.min, option.max, value == null ? 100 : value));
+            JLabel number = Theme.text(new JLabel("", JLabel.RIGHT), Theme.TEXT);
+            number.setPreferredSize(new Dimension(46, 20));
+            Runnable show = () -> number.setText(value == null ? "–" : slider.getValue() + "%");
+            slider.addChangeListener(e -> show.run());
+            show.run();
+            slider.setEnabled(value != null);
+            slider.getAccessibleContext().setAccessibleName(option.title);
+            if (value != null) {
+                options.put(option, slider::getValue);
+            }
+            JPanel both = clear(new JPanel(new BorderLayout(6, 0)));
+            both.add(slider, BorderLayout.CENTER);
+            both.add(number, BorderLayout.EAST);
+            return both;
+        }
+        JComboBox<GameOption.Item> combo =
+                Theme.style(new JComboBox<>(option.items.toArray(GameOption.Item[]::new)));
+        option.items.stream().filter(i -> value != null && i.value() == value)
+                .findFirst().ifPresentOrElse(combo::setSelectedItem, () -> combo.setSelectedIndex(-1));
+        combo.setEnabled(value != null);
+        if (value != null) {
+            options.put(option, () -> ((GameOption.Item) combo.getSelectedItem()).value());
+        }
+        return combo;
+    }
+
+    /** The display settings and the other mods depend on the main fix; the game's own options do not. */
     private void refresh() {
         if (mods.size() < GameMod.values().length) {
+            return;
+        }
+        ScreenStyle style = (ScreenStyle) styles.getSelectedItem();
+        Resolution current = (Resolution) resolutions.getSelectedItem();
+        Resolution fitted = style.fit(current, initial.desktop(), initial.resolutions());
+        if (!fitted.equals(current)) {
+            resolutions.setSelectedItem(fitted); // comes back here
             return;
         }
         JCheckBox main = mods.get(GameMod.REVENANT);
@@ -195,45 +309,50 @@ public final class LauncherWindow {
             }
         });
         styles.setEnabled(active);
-        resolutions.setEnabled(active);
-        displayNote.setText(html(active
-                ? "Fullscreen starts at your desktop resolution unless you pick another."
-                : "Needs Modern PC fix. The game's own launcher and options are used instead."));
-        modCount.setText(active ? selectedMods().size() + " of " + mods.size() + " on" : "All off");
+        resolutions.setEnabled(active && style != ScreenStyle.BORDERLESS);
+        displayNote.setText(active ? style.note
+                : "Needs Modern PC fix. The game's own launcher and options are used instead.");
+        status.setText(active ? style + "  ·  " + fitted : "Original game, without fixes");
     }
 
-    private void fitResolution() {
-        ScreenStyle style = (ScreenStyle) styles.getSelectedItem();
-        Resolution current = (Resolution) resolutions.getSelectedItem();
-        Resolution fitted = style.fit(current, initial.desktop(), initial.resolutions());
-        if (!fitted.equals(current)) {
-            resolutions.setSelectedItem(fitted);
-        }
-    }
-
-    private static JLabel small(String text, java.awt.Color color) {
+    private static JLabel small(String text, Color color) {
         JLabel label = Theme.text(new JLabel(text), color);
         label.setFont(Theme.BODY.deriveFont(12f));
         return label;
     }
 
-    private static String html(String text) {
-        return "<html><body style='width:185px'>" + text + "</body></html>";
+    private static JPanel clear(JPanel panel) {
+        panel.setOpaque(false);
+        return panel;
     }
 
     private static JComponent row(String text, JComponent field) {
-        JPanel row = new JPanel(new BorderLayout(12, 0));
-        row.setOpaque(false);
-        JLabel label = Theme.text(new JLabel(text), Theme.MUTED);
+        JPanel row = clear(new JPanel(new BorderLayout(12, 0)));
+        JLabel label = Theme.text(new JLabel(text), Theme.TEXT);
         label.setLabelFor(field);
-        label.setPreferredSize(new Dimension(72, 32));
-        field.setPreferredSize(new Dimension(170, 32));
-        row.add(label, BorderLayout.WEST);
-        row.add(field, BorderLayout.CENTER);
+        field.setPreferredSize(new Dimension(270, 30));
+        row.add(label, BorderLayout.CENTER);
+        row.add(field, BorderLayout.EAST);
         return row;
     }
 
-    private static JComponent card(String title, JLabel note, JComponent... rows) {
+    /** Cards from the top down, each as tall as it needs to be. */
+    private static JComponent stack(JComponent... cards) {
+        JPanel page = clear(new JPanel(new GridBagLayout()));
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridx = 0;
+        c.weightx = 1;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.insets = new Insets(0, 0, 14, 0);
+        for (JComponent card : cards) {
+            page.add(card, c);
+        }
+        c.weighty = 1;
+        page.add(Box.createGlue(), c);
+        return page;
+    }
+
+    private static JComponent card(String title, List<? extends JComponent> rows) {
         JPanel card = new JPanel(new GridBagLayout()) {
             @Override
             protected void paintComponent(Graphics graphics) {
@@ -245,31 +364,19 @@ public final class LauncherWindow {
             }
         };
         card.setOpaque(false);
-        card.setBorder(BorderFactory.createEmptyBorder(14, 18, 14, 18));
+        card.setBorder(BorderFactory.createEmptyBorder(14, 20, 14, 20));
         GridBagConstraints c = new GridBagConstraints();
         c.gridx = 0;
         c.weightx = 1;
         c.fill = GridBagConstraints.HORIZONTAL;
-        c.insets = new Insets(0, 0, 6, 0);
+        c.insets = new Insets(0, 0, 8, 0);
         JLabel name = Theme.text(new JLabel(title), Theme.ACCENT);
         name.setFont(Theme.BODY.deriveFont(Font.BOLD, 12f));
-        JPanel heading = new JPanel(new BorderLayout());
-        heading.setOpaque(false);
-        heading.add(name, BorderLayout.WEST);
-        if (note != null) {
-            note.setFont(Theme.BODY.deriveFont(12f));
-            heading.add(note, BorderLayout.EAST);
-        }
-        heading.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.FIELD.brighter()),
-                BorderFactory.createEmptyBorder(0, 0, 6, 0)));
-        card.add(heading, c);
+        card.add(name, c);
         c.insets = new Insets(4, 0, 4, 0);
         for (JComponent row : rows) {
             card.add(row, c);
         }
-        c.weighty = 1;
-        card.add(Box.createGlue(), c);
         return card;
     }
 
@@ -277,11 +384,11 @@ public final class LauncherWindow {
      * The play button sits at the bottom of the artwork, on the left: Steam shows its overlay message in
      * the bottom right corner. Closing the window or pressing Escape leaves without playing.
      */
-    private JComponent art(Optional<BufferedImage> cover) {
+    private JComponent hero() {
         JButton play = Theme.playButton("PLAY");
-        play.setIcon(Theme.triangle(Theme.ON_ACCENT, true));
+        play.setIcon(Theme.triangle(Theme.TEXT, true));
         play.setIconTextGap(12);
-        play.setPreferredSize(new Dimension(ArtPanel.WIDTH - 60, 54));
+        play.setPreferredSize(new Dimension(ArtPanel.WIDTH - 2 * MARGIN - 16, 58));
         play.addActionListener(e -> {
             choice = collect();
             dialog.dispose();
@@ -289,12 +396,19 @@ public final class LauncherWindow {
         dialog.getRootPane().setDefaultButton(play);
         dialog.getRootPane().registerKeyboardAction(e -> dialog.dispose(),
                 KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
-        ArtPanel art = new ArtPanel(cover);
+
+        JPanel hero = clear(new JPanel(new GridBagLayout()));
+        hero.setPreferredSize(new Dimension(ArtPanel.WIDTH, HEIGHT));
         GridBagConstraints c = new GridBagConstraints();
+        c.gridx = 0;
+        c.weightx = 1;
         c.weighty = 1;
-        c.anchor = GridBagConstraints.SOUTH;
-        c.insets = new Insets(0, 0, 20, 0);
-        art.add(play, c);
-        return art;
+        c.anchor = GridBagConstraints.SOUTHWEST;
+        c.insets = new Insets(0, MARGIN, 0, 0);
+        hero.add(status, c);
+        c.weighty = 0;
+        c.insets = new Insets(18, MARGIN, 42, 0);
+        hero.add(play, c);
+        return hero;
     }
 }

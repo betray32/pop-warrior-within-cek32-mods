@@ -4,7 +4,10 @@ Reply to the user in Spanish. Everything committed to the repository is in Engli
 Read `README.md` and `docs/mods.md`.
 
 ## Open items
-- Nothing has been confirmed in game yet. First check: the game starts, Spanish text, English voices, EAX.
+- Confirmed in game: it starts and plays. Still to confirm: health bar (`HudFix`), pad buttons (`GamepadFix`),
+  borderless, changed game options, Spanish text, English voices, EAX.
+- The game crashes without `ImportFix`; a crash at `0x10f168` with no `popww.log` means it is missing.
+- `launcher/cover.jpg` is the local artwork. It is ignored by git on purpose; do not commit it.
 - Never modify `third_party/`. Only add mods whose license permits redistribution.
 
 ## Development
