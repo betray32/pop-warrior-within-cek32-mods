@@ -55,13 +55,13 @@ You need Windows 10 or 11 and the game on Steam. To build it: JDK 17+ and Maven.
        "C:\Games\PoPWWLauncher\PoPWWLauncher.exe" %command%
 
 4. Press **Play** in Steam. The launcher asks where the game is, with the folder it found already chosen.
-   Confirm it, or press **Browse** to choose another.
+   Confirm it, or press **Browse** to choose another. All the fixes go into the game at that moment.
 
 It asks again after you install a new version. To change the folder later, use the **Files and backups** tab.
 
 ## Good to know
 
-- Changes are made when you press **PLAY** in the launcher. The buttons in **Files and backups** act at once.
+- The fixes go in when you confirm the folder. Later changes are made when you press **PLAY**. The buttons in **Files and backups** act at once.
 - Game options come from the profile you played last and apply to all profiles. On a new installation, start
   the game once first.
 - **Controllers:** the Controllers tab has the steps for each pad and says if yours would not work. In short, turn

@@ -54,7 +54,7 @@ final class GameFolderDialog {
         JLabel title = Theme.text(new JLabel("Where is Warrior Within installed?"), Theme.TEXT);
         title.setFont(Theme.BODY.deriveFont(Font.BOLD, 19f));
         add(content, title, 0);
-        add(content, Theme.text(new JLabel("The launcher sets up the game in this folder. You can change it later."),
+        add(content, Theme.text(new JLabel("The fixes are put into the game in this folder right away. You can change it later."),
                 Theme.MUTED), 4);
 
         JComboBox<Path> list = Theme.style(new JComboBox<>(folders));

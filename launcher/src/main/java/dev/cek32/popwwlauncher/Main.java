@@ -73,10 +73,18 @@ public final class Main {
                 }
                 remembered = chosen.isPresent() ? chosen : remembered;
                 settings.setProperty("game", remembered.get().toString());
+            }
+            GameCommand game = GameCommand.from(args, remembered.get());
+            if (ask) {
+                // The fixes go in right away, so that the game is ready even before the first PLAY.
+                Revenant revenant = new Revenant(launcherDir, game.gameDir());
+                patch(runner, revenant, game.gameDir(), steamDir, stateDir,
+                        FixSettings.read(revenant.settings(), desktop),
+                        !"off".equals(settings.getProperty("fix")), desktop);
+                // Only now: if this failed, the next start asks and tries again.
                 settings.setProperty("installation", installation());
                 save(settings, settingsFile);
             }
-            GameCommand game = GameCommand.from(args, remembered.get());
             LauncherWindow.Next next = session(runner, game, steamDir, launcherDir, stateDir, settings, settingsFile,
                     screen, desktop, choices);
             if (next == LauncherWindow.Next.FIX_ON || next == LauncherWindow.Next.FIX_OFF) {
@@ -130,25 +138,8 @@ public final class Main {
 
         boolean fixed = available && choice.mods().contains(GameMod.REVENANT);
         if (available) {
-            String devices = PadBrand.devices(runner);
-            boolean icons = new ButtonIcons(game.gameDir()).show(
-                    fixed && choice.mods().contains(GameMod.BUTTON_ICONS) ? PadBrand.of(devices) : null);
-            revenant.setEnabled(fixed, icons);
-            new ImportFix(game.gameDir()).setEnabled(fixed);
-            new CinematicFix(game.gameDir()).setEnabled(fixed && choice.mods().contains(GameMod.CINEMATIC_FIX));
-            GamepadFix gamepads = new GamepadFix(game.gameDir());
-            gamepads.setEnabled(fixed);
-            if (fixed) {
-                boolean steamInput = steamInput(steamDir);
-                Optional<PadBrand.Id> pad = PadBrand.seenByGame(devices, steamInput);
-                if (pad.isPresent()) {
-                    gamepads.follow(pad.get());
-                }
-                log(stateDir.resolve("pad.log"), "Steam Input: " + steamInput + ", pad for the game: "
-                        + pad.map(Object::toString).orElse("none"));
-                new FixSettings(choice.resolution(), choice.style(), choice.mods())
-                        .write(revenant.settings(), desktop);
-            }
+            patch(runner, revenant, game.gameDir(), steamDir, stateDir,
+                    new FixSettings(choice.resolution(), choice.style(), choice.mods()), fixed, desktop);
             settings.setProperty("fix", fixed ? "on" : "off");
             save(settings, settingsFile);
         }
@@ -173,6 +164,32 @@ public final class Main {
         running.waitFor();
         backUp(saves::backUp);
         return LauncherWindow.Next.PLAY;
+    }
+
+    /** Puts the chosen fixes into the game's files, or takes them all out again. */
+    static void patch(CommandRunner runner, Revenant revenant, Path gameDir, Optional<Path> steamDir, Path stateDir,
+            FixSettings chosen, boolean fixed, Resolution desktop) throws Exception {
+        if (!revenant.canToggle()) {
+            return;
+        }
+        String devices = PadBrand.devices(runner);
+        boolean icons = new ButtonIcons(gameDir).show(
+                fixed && chosen.parts().contains(GameMod.BUTTON_ICONS) ? PadBrand.of(devices) : null);
+        revenant.setEnabled(fixed, icons);
+        new ImportFix(gameDir).setEnabled(fixed);
+        new CinematicFix(gameDir).setEnabled(fixed && chosen.parts().contains(GameMod.CINEMATIC_FIX));
+        GamepadFix gamepads = new GamepadFix(gameDir);
+        gamepads.setEnabled(fixed);
+        if (fixed) {
+            boolean steamInput = steamInput(steamDir);
+            Optional<PadBrand.Id> pad = PadBrand.seenByGame(devices, steamInput);
+            if (pad.isPresent()) {
+                gamepads.follow(pad.get());
+            }
+            log(stateDir.resolve("pad.log"), "Steam Input: " + steamInput + ", pad for the game: "
+                    + pad.map(Object::toString).orElse("none"));
+            chosen.write(revenant.settings(), desktop);
+        }
     }
 
     /** Earlier versions kept the saves in another folder; they are moved beside the configuration. */
