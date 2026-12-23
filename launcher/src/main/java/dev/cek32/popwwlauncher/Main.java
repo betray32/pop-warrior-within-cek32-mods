@@ -84,6 +84,7 @@ public final class Main {
             mods.add(GameMod.REVENANT);
         }
         GameProfiles profiles = new GameProfiles(game.gameDir());
+        profiles.moveOldBackups();
         Map<GameOption, Integer> options = profiles.read();
         SaveGames saves = new SaveGames(game.gameDir(), stateDir.resolve("saves"));
         backUp(saves);

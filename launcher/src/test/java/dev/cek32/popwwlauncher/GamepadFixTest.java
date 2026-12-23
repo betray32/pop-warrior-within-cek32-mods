@@ -36,7 +36,7 @@ class GamepadFixTest {
         new GamepadFix(game).setEnabled(true);
 
         byte[] after = Files.readAllBytes(file);
-        assertArrayEquals(before, Files.readAllBytes(file.resolveSibling("Profile.cek32-backup")));
+        assertArrayEquals(before, Files.readAllBytes(game.resolve("POPWWProfiles/player.Profile.cek32-backup")));
         // Landscape camera and an unused action have no button on this pad.
         assertEquals(before.length - 16, after.length);
         ByteBuffer data = ByteBuffer.wrap(after).order(ByteOrder.LITTLE_ENDIAN);

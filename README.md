@@ -47,6 +47,7 @@ You need Windows 10 or 11 and the game on Steam. To build it: JDK 17+ and Maven.
   the game once first.
 - **Button icons:** connect the pad before pressing PLAY. Start, Back and the sticks stay as words.
   PlayStation pads need Steam Input. With both kinds connected, Xbox buttons are shown.
+- **Changing pads:** if a profile made with another pad has no buttons on the new one, create a new profile.
 - **Language:** choose it in Steam (right-click the game → **Properties → General → Language**).
 - **Backups:** the last 10 are in `%LOCALAPPDATA%\PoPWWLauncher\saves`.
 
@@ -63,7 +64,7 @@ You need Windows 10 or 11 and the game on Steam. To build it: JDK 17+ and Maven.
 | Adds the `popww*` files and `dsoal-aldrv.dll`; `PrinceOfPersia.exe` is not replaced | Switching Modern PC fix off |
 | `POP2.EXE`: one empty 8-byte header entry, and 42 bytes of code for the button icons | Switching Modern PC fix off |
 | `prince.bf`: 5 MB added at the end for the button icons | Switching the icons off |
-| `gamepads.dat` and profiles: Xbox One and Series pads (045E:02FF) get the usual buttons | Switching the fix off; for profiles, `Profile.cek32-backup` |
+| `gamepads.dat` and profiles: Xbox One and Series pads (045E:02FF) get the usual buttons | Switching the fix off; for profiles, `<name>.Profile.cek32-backup` in `POPWWProfiles` |
 | Game options in `POPWWProfiles` | Changing them back, or the `.cek32-backup` files |
 
 To uninstall: switch **Modern PC fix** off and press PLAY, then remove the Steam launch
@@ -73,7 +74,8 @@ option, the launcher folder and `popww.ini`.
 
 Checked with Steam build 252078.
 
-- **Confirmed in game:** start-up, health bar, block on RT with an Xbox Series pad, borderless, Xbox button icons.
+- **Confirmed in game:** start-up, health bar, block on RT with an Xbox Series pad, a PS5 pad through Steam Input,
+  borderless, Xbox button icons.
 - **Confirmed outside the game:** export and restore of saves; uninstalling returns the original files.
 - **Not confirmed yet:** PlayStation icons, changed game options, EAX, Steam overlay
   and screenshots.

@@ -58,10 +58,55 @@ public final class GameProfiles {
         }
     }
 
-    /** Swaps in new content. The first version the launcher found stays beside it. */
+    /**
+     * Moves the backups that earlier versions left inside a player's folder, where they stopped the game from
+     * deleting the profile. A folder left with nothing else is removed.
+     */
+    public void moveOldBackups() throws IOException {
+        if (!Files.isDirectory(folder)) {
+            return;
+        }
+        List<Path> players;
+        try (Stream<Path> files = Files.list(folder)) {
+            players = files.filter(Files::isDirectory).toList();
+        }
+        for (Path player : players) {
+            Path old = player.resolve("Profile.cek32-backup");
+            if (!Files.isRegularFile(old)) {
+                continue;
+            }
+            Path moved = backup(player.resolve("Profile.DAT"));
+            if (Files.exists(moved)) {
+                Files.delete(old);
+            } else {
+                Files.move(old, moved);
+            }
+            try (Stream<Path> left = Files.list(player)) {
+                if (left.findAny().isPresent()) {
+                    continue;
+                }
+            }
+            Files.delete(player);
+        }
+    }
+
+    /**
+     * Where the copy of a profile goes. A player's folder holds only what the game put there, or the game
+     * cannot delete it, so a player's copy goes one level up, under the player's name.
+     */
+    private static Path backup(Path profile) {
+        String name = profile.getFileName().toString();
+        String copy = name.substring(0, name.lastIndexOf('.')) + ".cek32-backup";
+        Path parent = profile.getParent();
+        return name.equals("Profile.DAT")
+                ? parent.resolveSibling(parent.getFileName() + "." + copy)
+                : profile.resolveSibling(copy);
+    }
+
+    /** Swaps in new content. The first version the launcher found is kept. */
     static void replace(Path profile, byte[] content) throws IOException {
         String name = profile.getFileName().toString();
-        Path backup = profile.resolveSibling(name.substring(0, name.lastIndexOf('.')) + ".cek32-backup");
+        Path backup = backup(profile);
         if (!Files.exists(backup)) {
             Files.copy(profile, backup);
         }

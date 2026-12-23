@@ -17,6 +17,24 @@ class GameProfilesTest {
     @TempDir Path game;
 
     @Test
+    void movesBackupsOutOfPlayerFolders() throws IOException {
+        Path kept = Files.createDirectories(game.resolve("POPWWProfiles/kept"));
+        Path deleted = Files.createDirectories(game.resolve("POPWWProfiles/deleted"));
+        Files.write(kept.resolve("Profile.DAT"), new byte[] {1});
+        Files.write(kept.resolve("Profile.cek32-backup"), new byte[] {2});
+        Files.write(deleted.resolve("Profile.cek32-backup"), new byte[] {3});
+        new GameProfiles(game).moveOldBackups();
+
+        assertTrue(Files.exists(kept.resolve("Profile.DAT")));
+        assertFalse(Files.exists(kept.resolve("Profile.cek32-backup")));
+        assertFalse(Files.exists(deleted));
+        assertArrayEquals(new byte[] {2},
+                Files.readAllBytes(game.resolve("POPWWProfiles/kept.Profile.cek32-backup")));
+        assertArrayEquals(new byte[] {3},
+                Files.readAllBytes(game.resolve("POPWWProfiles/deleted.Profile.cek32-backup")));
+    }
+
+    @Test
     void changesOnlyTheChosenOptionsInEveryProfile() throws IOException {
         Path folder = Files.createDirectories(game.resolve("POPWWProfiles/player"));
         Path profile = folder.resolve("Profile.DAT");
@@ -36,7 +54,7 @@ class GameProfilesTest {
         assertEquals(100, after.get(GameOption.VOICES));
         assertEquals(40, GameProfiles.options(Files.readAllBytes(common)).get(GameOption.MUSIC));
         assertArrayEquals(before, Files.readAllBytes(safe));
-        assertArrayEquals(before, Files.readAllBytes(folder.resolve("Profile.cek32-backup")));
+        assertArrayEquals(before, Files.readAllBytes(game.resolve("POPWWProfiles/player.Profile.cek32-backup")));
     }
 
     @Test
