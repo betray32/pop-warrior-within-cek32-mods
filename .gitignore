@@ -1,0 +1,13 @@
+target/
+dist/
+*.jpg
+*.png
+*.exe
+*.dll
+*.bf
+*.BF
+*.big
+*.fat
+!docs/*.png
+!third_party/revenant-popww/*.exe
+!third_party/revenant-popww/*.dll

@@ -1,0 +1,75 @@
+package dev.cek32.popwwlauncher;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class LauncherTest {
+
+    static final Resolution QHD = new Resolution(2560, 1440);
+    static final Resolution HD = new Resolution(1920, 1080);
+
+    @TempDir Path temp;
+
+    @Test
+    void settingsRoundTripAndKeepTheRestOfTheFile() throws IOException {
+        Path ini = temp.resolve("popww.ini");
+        Files.writeString(ini, "; mine\r\n[Display]\r\nWidth=0\r\n\r\n[Hardware.CAPS]\r\nInvertFogRange=1\r\n");
+        FixSettings wanted = new FixSettings(HD, ScreenStyle.WINDOW, EnumSet.of(GameMod.EAX));
+        wanted.write(ini, QHD);
+        assertEquals(wanted, FixSettings.read(ini, QHD));
+        String text = Files.readString(ini);
+        assertTrue(text.contains("; mine\r\n") && text.contains("[Hardware.CAPS]\r\nInvertFogRange=1"));
+        assertEquals(text.indexOf("Width="), text.lastIndexOf("Width="));
+    }
+
+    @Test
+    void desktopResolutionIsStoredAsFollowTheDesktop() throws IOException {
+        Path ini = temp.resolve("popww.ini");
+        new FixSettings(QHD, ScreenStyle.FULLSCREEN, EnumSet.noneOf(GameMod.class)).write(ini, QHD);
+        assertTrue(Files.readString(ini).contains("Width=0"));
+        assertEquals(HD, FixSettings.read(ini, HD).resolution());
+    }
+
+    @Test
+    void missingSettingsUseTheDefaultsOfTheFix() throws IOException {
+        FixSettings settings = FixSettings.read(temp.resolve("none.ini"), QHD);
+        assertEquals(ScreenStyle.FULLSCREEN, settings.style());
+        assertEquals(EnumSet.complementOf(EnumSet.of(GameMod.REVENANT)), settings.parts());
+    }
+
+    @Test
+    void windowNeedsAResolutionSmallerThanTheDesktop() {
+        assertEquals(HD, ScreenStyle.WINDOW.fit(QHD, QHD, List.of(QHD, HD)));
+        assertEquals(QHD, ScreenStyle.FULLSCREEN.fit(QHD, QHD, List.of(QHD, HD)));
+    }
+
+    @Test
+    void keepsSteamArgumentsWhenStartingThroughTheFix() {
+        GameCommand steam = GameCommand.from(new String[] {"C:\\Game\\PrinceOfPersia.exe", "-safe"}, null);
+        assertEquals(List.of("C:\\Game\\popww-start.exe", "-safe"),
+                steam.through(steam.gameDir().resolve(Revenant.STARTER)));
+        assertTrue(GameCommand.from(new String[0], Path.of("C:\\Game\\POP2.EXE"))
+                .executable().endsWith("PrinceOfPersia.exe"));
+    }
+
+    @Test
+    void findsTheGameInAnotherSteamLibrary() throws IOException {
+        Path library = temp.resolve("library");
+        Path game = library.resolve("steamapps/common/Prince of Persia The Warrior Within/POP2.EXE");
+        Files.createDirectories(game.getParent());
+        Files.writeString(game, "");
+        Files.createDirectories(temp.resolve("steam/steamapps"));
+        Files.writeString(temp.resolve("steam/steamapps/libraryfolders.vdf"),
+                "\"path\"\t\t\"" + library.toString().replace("\\", "\\\\") + "\"");
+        assertEquals(Optional.of(game), SteamInstall.findGame(temp.resolve("steam")));
+    }
+}

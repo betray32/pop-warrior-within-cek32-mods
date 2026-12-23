@@ -1,0 +1,47 @@
+package dev.cek32.popwwlauncher;
+
+/** The mods in the pack, in display order. The window builds one switch for each. */
+public enum GameMod {
+
+    REVENANT("Modern PC fix", "revenant-popww by Bytekeeper", null, null,
+            "Starts the game without its 2004 launcher, at any resolution, with Xbox controller support.",
+            "Loads revenant-popww with the game. It also makes loading screens and cutscenes skippable. "
+                    + "Everything below and the display settings need it. "
+                    + "Turn it off to start the game exactly as Steam installed it."),
+    WIDESCREEN("True widescreen", null, "Display", "Widescreen",
+            "Shows more at the sides instead of cropping the top and bottom.",
+            "Hor+ widescreen. Menus, videos and the HUD keep their original proportions."),
+    SMOOTH_MOTION("Smooth motion", null, "Display", "FramePacing",
+            "Even frame timing, for monitors of any refresh rate.",
+            "The game advances in even steps of one screen refresh. "
+                    + "It works together with VSync, which is in the game's graphics options."),
+    EAX("EAX surround sound", "with DSOAL and OpenAL Soft", "Sound", "EAX",
+            "Brings back the echo of halls and caves on any sound card.",
+            "Also switch on EAX in the game: Options, Sound."),
+    SKIP_LOGOS("Skip intro logos", null, "Video", "SkipLogos",
+            "Goes straight to the menu, without the company logos.",
+            "The story videos still play. Press Esc, Space or Enter to skip those.");
+
+    final String title;
+    /** Credit shown beside the title; null for parts credited by the main fix. */
+    final String author;
+    /** Where popww.ini keeps this switch; null for revenant-popww itself. */
+    final String section;
+    final String key;
+    final String summary;
+    final String details;
+
+    GameMod(String title, String author, String section, String key, String summary, String details) {
+        this.title = title;
+        this.author = author;
+        this.section = section;
+        this.key = key;
+        this.summary = summary;
+        this.details = details;
+    }
+
+    String tooltip() {
+        return "<html><body style='width:240px; padding:4px'><b>" + title + "</b>"
+                + (author == null ? "" : "<br>" + author) + "<br><br>" + details + "</body></html>";
+    }
+}
