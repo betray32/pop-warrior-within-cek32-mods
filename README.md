@@ -21,6 +21,8 @@ Modern fixes for the Steam version of the 2004 game, installed from one window.
 | **Saved games** | Export, restore and automatic backups, because Steam has no cloud saves for this game |
 | **Options** | The game's own graphics, sound and gameplay settings, without starting it |
 
+The launcher has four tabs: **Mods**, **Graphics**, **Game and sound** and **Saves**.
+
 ![Graphics settings](docs/launcher-graphics.png)
 
 ## Install
