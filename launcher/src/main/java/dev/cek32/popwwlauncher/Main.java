@@ -77,12 +77,12 @@ public final class Main {
                 .toList();
         FixSettings saved = FixSettings.read(revenant.settings(), desktop);
 
-        List<LauncherWindow.Language> languages = new ArrayList<>();
-        languages.add(new LauncherWindow.Language(TextLanguage.ENGLISH, "English"));
         boolean spanish = language.isSupported();
-        if (spanish) {
-            languages.add(new LauncherWindow.Language(TextLanguage.SPANISH, "Español"));
-        }
+        // Other languages come from Steam and are left as they are.
+        List<LauncherWindow.Language> languages = spanish
+                ? List.of(new LauncherWindow.Language(TextLanguage.ENGLISH, "English"),
+                        new LauncherWindow.Language(TextLanguage.SPANISH, "Español"))
+                : List.of(new LauncherWindow.Language(TextLanguage.ENGLISH, "As set in Steam"));
 
         boolean available = revenant.canToggle();
         Set<GameMod> mods = EnumSet.noneOf(GameMod.class);
@@ -93,9 +93,11 @@ public final class Main {
         }
         GameProfiles profiles = new GameProfiles(game.gameDir());
         Map<GameOption, Integer> options = profiles.read();
+        SaveGames saves = new SaveGames(game.gameDir(), stateDir.resolve("saves"));
+        backUp(saves);
         LauncherWindow.Setup setup = new LauncherWindow.Setup(choices,
                 choices.contains(saved.resolution()) ? saved.resolution() : desktop, desktop, saved.style(),
-                languages, spanish ? language.current() : TextLanguage.ENGLISH, available, mods, options);
+                languages, spanish ? language.current() : TextLanguage.ENGLISH, available, mods, options, saves);
         AtomicReference<Optional<LauncherWindow.Choice>> answer = new AtomicReference<>();
         SwingUtilities.invokeAndWait(() -> answer.set(
                 new LauncherWindow(setup, CoverArt.load(launcherDir, steamDir)).ask()));
@@ -140,6 +142,16 @@ public final class Main {
         }
         // Wait for the game so Steam keeps counting play time.
         running.waitFor();
+        backUp(saves);
+    }
+
+    /** A failed backup must not keep anyone from playing. */
+    private static void backUp(SaveGames saves) {
+        try {
+            saves.backUp();
+        } catch (IOException e) {
+            System.err.println("Could not back up the saved games: " + e);
+        }
     }
 
     private static Resolution resolution(DisplayMode mode) {

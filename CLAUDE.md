@@ -8,6 +8,7 @@ Read `README.md` and `docs/mods.md`.
   Still to confirm: PlayStation button icons, Steam overlay and screenshots, changed game options, Spanish text, English voices, EAX.
 - Keep Direct3D off in the launcher (`build.ps1`): with it, the launcher asks Steam for the overlay first.
 - `prince.bf` has its own table of file sizes (key `0xfc000002`). The game hangs while loading if a replaced file is longer than its entry.
+- Steam has no cloud saves for this game. Its language setting replaces `POPData.BF`, the voices and the menus.
 - The game crashes without `ImportFix`; a crash at `0x10f168` with no `popww.log` means it is missing.
 - `launcher/cover.jpg` is the local artwork. It is ignored by git on purpose; do not commit it.
 - Never modify `third_party/`. Only add mods whose license permits redistribution.

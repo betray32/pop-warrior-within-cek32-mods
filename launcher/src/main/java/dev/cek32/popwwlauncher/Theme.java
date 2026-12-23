@@ -209,6 +209,31 @@ final class Theme {
         ToolTipManager.sharedInstance().setDismissDelay(30_000);
     }
 
+    /** A quiet button, so that PLAY stays the one that stands out. */
+    static JButton button(String text) {
+        JButton button = new JButton(text) {
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                Graphics2D g = smooth(graphics);
+                g.setColor(isEnabled() && getModel().isRollover() ? FIELD.brighter() : FIELD);
+                g.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+                if (isFocusOwner()) {
+                    g.setColor(TEXT);
+                    g.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 8, 8);
+                }
+                g.dispose();
+                super.paintComponent(graphics);
+            }
+        };
+        button.setFont(BODY.deriveFont(Font.BOLD));
+        button.setForeground(TEXT);
+        button.setContentAreaFilled(false);
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createEmptyBorder(8, 18, 8, 18));
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return button;
+    }
+
     static JButton playButton(String text) {
         JButton button = new JButton(text) {
             @Override

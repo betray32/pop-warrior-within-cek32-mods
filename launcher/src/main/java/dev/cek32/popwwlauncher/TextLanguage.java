@@ -11,8 +11,9 @@ import java.util.Arrays;
  * Selects the Spanish text that the Steam release already ships in prince.bf but never offers.
  *
  * <p>POPData.BF names the language. The engine also looks for the voices in a folder with that name, and
- * only the English ones are shipped, so their entries in the sound index are renamed to match. Both names
- * have the same length: no offset moves, and choosing English restores the original bytes.
+ * Steam installs only the voices of the language chosen there, so their entries in the sound index are
+ * renamed to match. Both names have the same length: no offset moves, and choosing the first language again
+ * restores the original bytes.
  */
 public final class TextLanguage {
 

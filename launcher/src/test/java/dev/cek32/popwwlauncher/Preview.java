@@ -33,12 +33,18 @@ public final class Preview {
         }
         EnumSet<GameMod> mods = off
                 ? EnumSet.complementOf(EnumSet.of(GameMod.REVENANT)) : EnumSet.allOf(GameMod.class);
+        Path game = java.nio.file.Files.createTempDirectory("preview");
+        if (args.length < 4 || off) {
+            java.nio.file.Files.write(java.nio.file.Files.createDirectories(game.resolve("POPWWProfiles/Prince"))
+                    .resolve("Profile.DAT"), new byte[1]);
+        }
+        SaveGames saves = new SaveGames(game, game.resolve("backups"));
         SwingUtilities.invokeAndWait(() -> {
             LauncherWindow window = new LauncherWindow(new LauncherWindow.Setup(
                     List.of(desktop, new Resolution(1920, 1080)), desktop, desktop, ScreenStyle.BORDERLESS,
                     List.of(new LauncherWindow.Language("english", "English"),
                             new LauncherWindow.Language("spanish", "Español")),
-                    "spanish", true, mods, options), CoverArt.load(art, Optional.of(art)));
+                    "spanish", true, mods, options, saves), CoverArt.load(art, Optional.of(art)));
             window.show(args[2]);
             Component content = window.dialog().getContentPane();
             BufferedImage image = new BufferedImage(content.getWidth(), content.getHeight(),

@@ -18,6 +18,7 @@ game, in one window.
 | Skip intro logos | Straight to the menu; story videos still play | revenant-popww |
 | Controller button icons | Messages show the buttons of your Xbox or PlayStation pad while it is connected, instead of the keyboard and mouse | CEK32 |
 | Spanish text | Selects the translation the Steam release already ships | CEK32 |
+| Saved games backup | Exports, restores and automatically copies your saves | CEK32 |
 
 Modern PC fix also brings three corrections of our own, with nothing to set up:
 
@@ -34,6 +35,7 @@ Modern PC fix also brings three corrections of our own, with nothing to set up:
 |---|---|
 | Graphics | Fullscreen, borderless fullscreen or window; resolution; shadows, special effects, texture filtering, water, VSync, brightness, contrast, gamma |
 | Language and sound | Text language, subtitles, music, voices and effects volume |
+| Saves | Export, restore and automatic backups of saved games |
 | Game | Tutorials, blood, slow-motion shots, camera look, mouse speed, gamepad sensitivity |
 
 Except for the screen mode, resolution and text language, these are the game's own options. The launcher
@@ -52,6 +54,7 @@ profile, so on a new installation start the game once first.
 | Main code patches match the Steam `POP2.EXE` | Checked in the file |
 | Health bar correction, block on RT with an Xbox Series pad, borderless fullscreen, Xbox button icons | Confirmed in game |
 | Game options in profiles | Checked on copies of real profiles |
+| Exporting and restoring saves | Covered by automated tests; **not yet confirmed with a game restart** |
 | Undoing the button icons | Checked on a full copy of the Steam files; undone byte for byte |
 | PlayStation button icons, Steam overlay and screenshots, other pad buttons, changed options, Spanish text, voices, EAX | **Not yet confirmed in game** |
 
@@ -93,10 +96,19 @@ option, the launcher folder and `popww.ini`.
 
 ## Spanish text
 
-`prince.bf` contains the Spanish translation, but `POPData.BF` always asks for English. The launcher
-swaps the name, which has the same length. The engine looks for voices in a folder named after the
-language and only the English ones are shipped, so those entries are renamed to match. The PC-only menu
-strings in `POPData.BF` exist only in English.
+`prince.bf` contains the Spanish translation, but the English installation asks for English in `POPData.BF`.
+The launcher swaps the name, which has the same length. The engine looks for voices in a folder named after
+the language, so those entries are renamed to match. This changes the text only.
+
+Choosing Spanish in Steam (the game's Properties, General, Language) downloads Spanish voices and menus. The
+launcher cannot do that: it has no copy of those files. With another Steam language it leaves the text alone.
+
+## Saved games
+
+Steam has no cloud copy of this game's saves, which live in `POPWWProfiles` in the game folder. The **Saves**
+tab exports them to a zip file and restores one. The launcher also copies them to
+`%LOCALAPPDATA%\PoPWWLauncher\saves` before and after you play, when something changed, and keeps the last
+10 copies. Restoring copies your current saves there first.
 
 ## If something goes wrong
 

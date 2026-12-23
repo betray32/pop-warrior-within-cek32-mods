@@ -37,7 +37,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.IntSupplier;
 
-/** The window. It only collects choices; it does not touch the game. */
+/** The window. It only collects choices; only the tab for saved games touches the game's files. */
 public final class LauncherWindow {
 
     static final int MARGIN = 32;
@@ -59,7 +59,7 @@ public final class LauncherWindow {
      */
     public record Setup(List<Resolution> resolutions, Resolution selected, Resolution desktop,
                         ScreenStyle style, List<Language> languages, String language,
-                        boolean modsAvailable, Set<GameMod> mods, Map<GameOption, Integer> options) {}
+                        boolean modsAvailable, Set<GameMod> mods, Map<GameOption, Integer> options, SaveGames saves) {}
 
     /** @param changedOptions only those the player moved away from their current value */
     public record Choice(Resolution resolution, ScreenStyle style, String language, Set<GameMod> mods,
@@ -97,6 +97,7 @@ public final class LauncherWindow {
         addPage(bar, group, "Graphics", graphicsPage());
         addPage(bar, group, "Language and sound", languagePage());
         addPage(bar, group, "Game", gamePage());
+        addPage(bar, group, "Saves", SavesPage.create(initial.saves()));
         show("Mods");
 
         styles.addActionListener(e -> refresh());
@@ -226,8 +227,9 @@ public final class LauncherWindow {
         List<JComponent> language = new ArrayList<>(List.of(row("Text", languages)));
         language.addAll(optionRows(GameOption.Tab.LANGUAGE));
         language.add(small(initial.languages().size() > 1
-                ? "Uses the translation already in the game. Voices and some menus stay in English."
-                : "Only English was found in this copy of the game.", Theme.MUTED));
+                ? "Changes the text only. Voices and some menus follow the language set in Steam."
+                : "The launcher cannot change the language of this copy.", Theme.MUTED));
+        language.add(small("In Steam: right-click the game, Properties, General, Language.", Theme.MUTED));
         return stack(card("LANGUAGE", language), optionsCard("VOLUME", GameOption.Tab.SOUND));
     }
 
@@ -315,7 +317,7 @@ public final class LauncherWindow {
         status.setText(active ? style + "  ·  " + fitted : "Original game, without fixes");
     }
 
-    private static JLabel small(String text, Color color) {
+    static JLabel small(String text, Color color) {
         JLabel label = Theme.text(new JLabel(text), color);
         label.setFont(Theme.BODY.deriveFont(12f));
         return label;
@@ -337,7 +339,7 @@ public final class LauncherWindow {
     }
 
     /** Cards from the top down, each as tall as it needs to be. */
-    private static JComponent stack(JComponent... cards) {
+    static JComponent stack(JComponent... cards) {
         JPanel page = clear(new JPanel(new GridBagLayout()));
         GridBagConstraints c = new GridBagConstraints();
         c.gridx = 0;
@@ -352,7 +354,7 @@ public final class LauncherWindow {
         return page;
     }
 
-    private static JComponent card(String title, List<? extends JComponent> rows) {
+    static JComponent card(String title, List<? extends JComponent> rows) {
         JPanel card = new JPanel(new GridBagLayout()) {
             @Override
             protected void paintComponent(Graphics graphics) {

@@ -1,0 +1,181 @@
+package dev.cek32.popwwlauncher;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
+
+/**
+ * Backs up and restores the player profiles, which hold the saved games. Steam has no cloud copy of them.
+ * A backup is a zip file with the content of POPWWProfiles.
+ */
+final class SaveGames {
+
+    record Profile(String name, Instant saved) {}
+
+    static final int KEPT = 10;
+    private static final String SHARED = "DefaultProfile.DAT";
+    private static final int LIMIT = 32 * 1024 * 1024;
+    private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss-SSS");
+
+    private final Path folder;
+    private final Path backups;
+
+    SaveGames(Path gameDir, Path backups) {
+        this.folder = gameDir.resolve("POPWWProfiles");
+        this.backups = backups;
+    }
+
+    /** Where the automatic copies go. */
+    Path backups() {
+        return backups;
+    }
+
+    List<Profile> profiles() throws IOException {
+        List<Profile> profiles = new ArrayList<>();
+        for (Path directory : list(folder)) {
+            Path file = directory.resolve("Profile.DAT");
+            if (Files.isRegularFile(file)) {
+                profiles.add(new Profile(directory.getFileName().toString(),
+                        Files.getLastModifiedTime(file).toInstant()));
+            }
+        }
+        profiles.sort(Comparator.comparing(Profile::saved).reversed());
+        return profiles;
+    }
+
+    void export(Path zip) throws IOException {
+        if (profiles().isEmpty()) {
+            throw new IOException("There are no saved games yet.");
+        }
+        write(zip, files());
+    }
+
+    /** Puts back the files of a backup. The saves of now are copied to the backups folder first. */
+    void restore(Path zip) throws IOException {
+        Map<String, byte[]> saved = read(zip);
+        if (saved.keySet().stream().noneMatch(name -> name.endsWith("/Profile.DAT"))) {
+            throw new IOException("That file is not a backup of Warrior Within saves.");
+        }
+        if (!profiles().isEmpty()) {
+            write(backups.resolve("before-restore-" + STAMP.format(LocalDateTime.now()) + ".zip"), files());
+        }
+        for (Map.Entry<String, byte[]> entry : saved.entrySet()) {
+            Path target = folder.resolve(entry.getKey());
+            Files.createDirectories(target.getParent());
+            Path temporary = target.resolveSibling(target.getFileName() + ".new");
+            Files.write(temporary, entry.getValue());
+            Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    /** Keeps a copy when the saves changed since the last one, and only the newest copies. */
+    void backUp() throws IOException {
+        if (profiles().isEmpty()) {
+            return;
+        }
+        Map<String, byte[]> now = files();
+        List<Path> copies = new ArrayList<>(list(backups).stream()
+                .filter(f -> f.getFileName().toString().matches("auto-[0-9_-]+\\.zip"))
+                .sorted().toList());
+        if (!copies.isEmpty() && same(now, read(copies.get(copies.size() - 1)))) {
+            return;
+        }
+        Path copy = backups.resolve("auto-" + STAMP.format(LocalDateTime.now()) + ".zip");
+        write(copy, now);
+        copies.add(copy);
+        for (int i = 0; i < copies.size() - KEPT; i++) {
+            Files.delete(copies.get(i));
+        }
+    }
+
+    private Map<String, byte[]> files() throws IOException {
+        Map<String, byte[]> files = new TreeMap<>();
+        if (Files.isRegularFile(folder.resolve(SHARED))) {
+            files.put(SHARED, Files.readAllBytes(folder.resolve(SHARED)));
+        }
+        for (Profile profile : profiles()) {
+            for (Path file : list(folder.resolve(profile.name()))) {
+                String name = profile.name() + "/" + file.getFileName();
+                if (Files.isRegularFile(file) && wanted(name)) {
+                    files.put(name, Files.readAllBytes(file));
+                }
+            }
+        }
+        return files;
+    }
+
+    /** Only a file of a profile: nothing that could be written outside the profiles folder. */
+    private static boolean wanted(String name) {
+        if (name.equals(SHARED)) {
+            return true;
+        }
+        String[] parts = name.split("/", -1);
+        return parts.length == 2 && Arrays.stream(parts).noneMatch(p -> p.isBlank() || p.startsWith(".")
+                || p.endsWith(".") || p.contains("\\") || p.contains(":"))
+                && !name.endsWith(".new") && !name.endsWith(".cek32-backup");
+    }
+
+    private static boolean same(Map<String, byte[]> a, Map<String, byte[]> b) {
+        return a.keySet().equals(b.keySet()) && a.keySet().stream().allMatch(k -> Arrays.equals(a.get(k), b.get(k)));
+    }
+
+    private static List<Path> list(Path directory) throws IOException {
+        if (!Files.isDirectory(directory)) {
+            return List.of();
+        }
+        try (Stream<Path> files = Files.list(directory)) {
+            return files.toList();
+        }
+    }
+
+    private static void write(Path zip, Map<String, byte[]> files) throws IOException {
+        Files.createDirectories(zip.toAbsolutePath().getParent());
+        Path temporary = zip.resolveSibling(zip.getFileName() + ".new");
+        try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(temporary))) {
+            for (Map.Entry<String, byte[]> file : files.entrySet()) {
+                out.putNextEntry(new ZipEntry(file.getKey()));
+                out.write(file.getValue());
+            }
+        }
+        Files.move(temporary, zip, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    private static Map<String, byte[]> read(Path zip) throws IOException {
+        Map<String, byte[]> files = new TreeMap<>();
+        int total = 0;
+        try (InputStream in = Files.newInputStream(zip); ZipInputStream entries = new ZipInputStream(in)) {
+            for (ZipEntry entry; (entry = entries.getNextEntry()) != null; ) {
+                if (!wanted(entry.getName())) {
+                    continue;
+                }
+                ByteArrayOutputStream content = new ByteArrayOutputStream();
+                byte[] buffer = new byte[8192];
+                for (int n; (n = entries.read(buffer)) > 0; ) {
+                    total += n;
+                    if (total > LIMIT) {
+                        throw new IOException("That file is too big to be a backup of saves.");
+                    }
+                    content.write(buffer, 0, n);
+                }
+                files.put(entry.getName(), content.toByteArray());
+            }
+        }
+        return files;
+    }
+}
