@@ -109,7 +109,10 @@ public final class Main {
         }
         boolean fixed = available && choice.mods().contains(GameMod.REVENANT);
         if (available) {
-            revenant.setEnabled(fixed);
+            // The library may only use the signs once the buttons are in the font.
+            boolean icons = new ButtonIcons(game.gameDir()).show(
+                    fixed && choice.mods().contains(GameMod.BUTTON_ICONS) ? PadBrand.connected(runner) : null);
+            revenant.setEnabled(fixed, icons);
             new ImportFix(game.gameDir()).setEnabled(fixed);
             new GamepadFix(game.gameDir()).setEnabled(fixed);
             if (fixed) {

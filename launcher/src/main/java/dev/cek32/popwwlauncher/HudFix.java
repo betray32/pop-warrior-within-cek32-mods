@@ -1,7 +1,5 @@
 package dev.cek32.popwwlauncher;
 
-import java.util.Arrays;
-
 /**
  * Corrects how popww.dll v0.1 follows the health bar and sand tanks. The package stays unmodified; only the
  * copy in the game folder changes.
@@ -23,8 +21,8 @@ final class HudFix {
 
     /** The corrected library, or the same bytes when this is not the version we know. */
     static byte[] apply(byte[] library) {
-        int lock = find(library, LOCK);
-        int unlock = find(library, UNLOCK);
+        int lock = Bytes.find(library, LOCK);
+        int unlock = Bytes.find(library, UNLOCK);
         if (lock < 0 || unlock < 0) {
             return library;
         }
@@ -32,20 +30,6 @@ final class HudFix {
         System.arraycopy(LOCK_FIXED, 0, fixed, lock, LOCK_FIXED.length);
         System.arraycopy(UNLOCK_FIXED, 0, fixed, unlock, UNLOCK_FIXED.length);
         return fixed;
-    }
-
-    /** Position of the only match, or -1 when there is none or more than one. */
-    private static int find(byte[] data, byte[] pattern) {
-        int found = -1;
-        for (int i = 0; i <= data.length - pattern.length; i++) {
-            if (data[i] == pattern[0] && Arrays.equals(data, i, i + pattern.length, pattern, 0, pattern.length)) {
-                if (found >= 0) {
-                    return -1;
-                }
-                found = i;
-            }
-        }
-        return found;
     }
 
     private static byte[] bytes(int... values) {

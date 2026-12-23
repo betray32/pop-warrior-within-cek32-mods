@@ -9,8 +9,10 @@ Remove-Item -Recurse -Force dist, target\app -ErrorAction SilentlyContinue
 New-Item -ItemType Directory target\app | Out-Null
 Copy-Item target\popwwlauncher-0.1.0.jar target\app\
 
+# Without Direct3D in our window, Steam gives its overlay to the game and not to the launcher.
 jpackage --type app-image --name PoPWWLauncher --input target\app `
-    --main-jar popwwlauncher-0.1.0.jar --icon icon.ico --dest dist
+    --main-jar popwwlauncher-0.1.0.jar --icon icon.ico --dest dist `
+    --java-options "-Dsun.java2d.d3d=false"
 if ($LASTEXITCODE -ne 0) { throw 'jpackage failed' }
 
 # revenant-popww by Dennis Waldherr (MIT) with DSOAL and OpenAL Soft (LGPL), shipped unmodified with their licenses.

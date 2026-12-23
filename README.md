@@ -16,6 +16,7 @@ game, in one window.
 | Smooth motion | Even frame timing at any refresh rate, with VSync on | revenant-popww |
 | EAX surround sound | Reverb on any sound card. Also switch on EAX in the game's sound options | revenant-popww, DSOAL, OpenAL Soft |
 | Skip intro logos | Straight to the menu; story videos still play | revenant-popww |
+| Controller button icons | Messages show the buttons of your Xbox or PlayStation pad while it is connected, instead of the keyboard and mouse | CEK32 |
 | Spanish text | Selects the translation the Steam release already ships | CEK32 |
 
 Modern PC fix also brings three corrections of our own, with nothing to set up:
@@ -49,9 +50,10 @@ profile, so on a new installation start the game once first.
 | The game starts and plays at 1920 × 1080 fullscreen, with the start-up correction | Confirmed in game |
 | Installing and removing on a copy of the Steam files | Confirmed; the original files come back byte for byte |
 | Main code patches match the Steam `POP2.EXE` | Checked in the file |
-| Borderless script | Checked with a test window |
+| Health bar correction, block on RT with an Xbox Series pad, borderless fullscreen, Xbox button icons | Confirmed in game |
 | Game options in profiles | Checked on copies of real profiles |
-| Health bar, pad buttons, borderless, changed options, Spanish text, voices, EAX | **Not yet confirmed in game** |
+| Undoing the button icons | Checked on a full copy of the Steam files; undone byte for byte |
+| PlayStation button icons, Steam overlay and screenshots, other pad buttons, changed options, Spanish text, voices, EAX | **Not yet confirmed in game** |
 
 Checked with the Steam build 252078, `POP2.EXE` SHA-256 `5559117d…b1cb`.
 
@@ -77,6 +79,7 @@ Needs Windows 10 or 11 and the game installed through Steam. To build: JDK 17+ a
 | Modern PC fix | Adds wired Xbox One and Series pads (045E:02FF) to `gamepads.dat` | Switching it off |
 | Modern PC fix | Corrects the pad buttons in profiles that have the layout for unknown pads (block on Start) | Restoring `Profile.cek32-backup` over `Profile.DAT` |
 | Game options | Values in `POPWWProfiles`, only those you change. `SafeProfile.DAT` is never touched | Changing them back, or the `.cek32-backup` file beside each profile |
+| Controller button icons | Adds 5 MB at the end of `prince.bf` and points 7 index entries to it; 42 bytes of code in `POP2.EXE`; 8 button names in the installed `popww.dll` | Switching it off, or Modern PC fix |
 | Other switches, display | `popww.ini`, which only the fix reads | Kept as your settings; safe to delete |
 | Text | The language name in `POPData.BF` and the voice folder names in `Sound\soundlocal.fat` | Choosing English |
 
@@ -98,6 +101,9 @@ strings in `POPData.BF` exist only in English.
 ## If something goes wrong
 
 - `popww.log` in the game folder says which fixes were applied.
+- The button icons need the pad connected before you press PLAY. There is room for eight, so Start, Back and the
+  sticks stay as words. PlayStation pads (DualShock 4, DualSense) need Steam Input, because the game and the fix
+  only know them as Xbox pads. With both kinds connected, Xbox buttons are shown.
 - If the health bar is still torn, switch True widescreen off.
 - Borderless fullscreen writes its errors to `%LOCALAPPDATA%\PoPWWLauncher\borderless.log`.
 - One user [reported](https://github.com/Bytekeeper/revenant-popww/issues/1) that the fix does not open

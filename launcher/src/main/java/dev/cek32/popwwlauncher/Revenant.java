@@ -9,7 +9,7 @@ import java.util.Map;
 
 /**
  * Installs or removes revenant-popww, by Dennis Waldherr (MIT), which ships unmodified with the launcher.
- * The installed popww.dll gets {@link HudFix}.
+ * The installed popww.dll gets {@link HudFix} and, when wanted, the names of {@link ButtonIcons}.
  * Its starter goes in under its own name, so the game's PrinceOfPersia.exe is never replaced.
  * A file that is there already but is not ours is never touched.
  */
@@ -56,7 +56,8 @@ public final class Revenant {
             Path ours = bundled.resolve(file.getKey());
             Path theirs = gameDir.resolve(file.getValue());
             if (!Files.isRegularFile(ours) || Files.exists(theirs) && Files.mismatch(ours, theirs) >= 0
-                    && !Arrays.equals(installed(file.getKey()), Files.readAllBytes(theirs))) {
+                    && !Arrays.equals(installed(file.getKey(), false), Files.readAllBytes(theirs))
+                    && !Arrays.equals(installed(file.getKey(), true), Files.readAllBytes(theirs))) {
                 return false;
             }
         }
@@ -64,20 +65,25 @@ public final class Revenant {
     }
 
     /** What a packaged file looks like in the game folder. */
-    private byte[] installed(String name) throws IOException {
+    private byte[] installed(String name, boolean buttonIcons) throws IOException {
         byte[] content = Files.readAllBytes(bundled.resolve(name));
-        return name.equals("popww.dll") ? HudFix.apply(content) : content;
+        if (!name.equals("popww.dll")) {
+            return content;
+        }
+        byte[] corrected = HudFix.apply(content);
+        return buttonIcons ? ButtonIcons.nameSigns(corrected) : corrected;
     }
 
-    public void setEnabled(boolean enabled) throws IOException {
+    /** @param buttonIcons whether the game's font has the buttons */
+    public void setEnabled(boolean enabled, boolean buttonIcons) throws IOException {
         if (!canToggle()) {
             return;
         }
         if (enabled) {
             for (Map.Entry<String, String> file : FILES.entrySet()) {
                 Path target = gameDir.resolve(file.getValue());
-                byte[] content = installed(file.getKey());
-                // An unmodified popww.dll from an earlier launcher version is replaced too.
+                byte[] content = installed(file.getKey(), buttonIcons);
+                // Also changes popww.dll between its versions above.
                 if (!Files.exists(target) || !Arrays.equals(content, Files.readAllBytes(target))) {
                     Files.write(target, content);
                 }

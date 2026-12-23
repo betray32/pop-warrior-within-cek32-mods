@@ -20,7 +20,11 @@ public enum GameMod {
             "Also switch on EAX in the game: Options, Sound."),
     SKIP_LOGOS("Skip intro logos", null, "Video", "SkipLogos",
             "Goes straight to the menu, without the company logos.",
-            "The story videos still play. Press Esc, Space or Enter to skip those.");
+            "The story videos still play. Press Esc, Space or Enter to skip those."),
+    BUTTON_ICONS("Controller button icons", null, "CEK32", "ButtonIcons",
+            "Messages show your Xbox or PlayStation buttons while a pad is connected.",
+            "Connect the pad before you press PLAY. Without one, messages name the keyboard and mouse. "
+                    + "A PlayStation pad needs Steam Input. With both kinds connected, Xbox buttons are shown.");
 
     final String title;
     /** Credit shown beside the title; null for parts credited by the main fix. */

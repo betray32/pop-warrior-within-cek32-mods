@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -34,13 +35,13 @@ class RevenantTest {
 
     @Test
     void installsBesideTheOriginalAndRemovesEverythingItAdded() throws IOException {
-        revenant.setEnabled(true);
-        revenant.setEnabled(true);
+        revenant.setEnabled(true, false);
+        revenant.setEnabled(true, false);
         assertTrue(revenant.isInstalled());
         assertEquals("fix PrinceOfPersia.exe", Files.readString(game.resolve("popww-start.exe")));
         assertEquals("original", Files.readString(game.resolve("PrinceOfPersia.exe")));
         Files.writeString(game.resolve("popww.log"), "log");
-        revenant.setEnabled(false);
+        revenant.setEnabled(false, false);
         assertEquals(Set.of("PrinceOfPersia.exe"), names());
     }
 
@@ -48,8 +49,8 @@ class RevenantTest {
     void neverTouchesAnotherVersion() throws IOException {
         Files.writeString(game.resolve("popww.dll"), "newer");
         assertFalse(revenant.canToggle());
-        revenant.setEnabled(true);
-        revenant.setEnabled(false);
+        revenant.setEnabled(true, false);
+        revenant.setEnabled(false, false);
         assertEquals(Set.of("PrinceOfPersia.exe", "popww.dll"), names());
     }
 
@@ -60,7 +61,7 @@ class RevenantTest {
         Files.copy(real, packaged, StandardCopyOption.REPLACE_EXISTING);
         // Left there by the first launcher version.
         Files.copy(real, game.resolve("popww.dll"));
-        revenant.setEnabled(true);
+        revenant.setEnabled(true, false);
 
         byte[] before = Files.readAllBytes(packaged);
         byte[] after = Files.readAllBytes(game.resolve("popww.dll"));
@@ -71,8 +72,14 @@ class RevenantTest {
         }
         assertEquals(4, changed);
         assertEquals(-1, Files.mismatch(real, packaged));
+        // With and without the button names, in both directions.
+        revenant.setEnabled(true, true);
+        assertFalse(Arrays.equals(after, Files.readAllBytes(game.resolve("popww.dll"))));
         assertTrue(revenant.canToggle());
-        revenant.setEnabled(false);
+        revenant.setEnabled(true, false);
+        assertArrayEquals(after, Files.readAllBytes(game.resolve("popww.dll")));
+        assertTrue(revenant.canToggle());
+        revenant.setEnabled(false, false);
         assertEquals(Set.of("PrinceOfPersia.exe"), names());
     }
 
