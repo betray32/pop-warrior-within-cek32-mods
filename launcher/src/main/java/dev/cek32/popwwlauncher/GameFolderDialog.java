@@ -125,6 +125,10 @@ final class GameFolderDialog {
 
             @Override
             protected void done() {
+                Spinner.turn(status, false);
+                if (isCancelled()) {
+                    return; // the line below the list already says why
+                }
                 int count = folders.getSize();
                 status.setText(count == 0 ? tr("The game was not found. Press Browse and choose its folder.")
                         : count == 1 ? tr("Found the game.") : tr("Found %d folders. Choose one from the list.", count));
@@ -134,6 +138,7 @@ final class GameFolderDialog {
 
     /** Empty when the player cancelled. */
     Optional<Path> ask() {
+        Spinner.turn(status, true);
         search.execute();
         dialog.setVisible(true);
         search.cancel(true);
@@ -142,6 +147,12 @@ final class GameFolderDialog {
 
     JDialog dialog() {
         return dialog;
+    }
+
+    /** For the preview: how it looks before the search ends. */
+    void searching() {
+        status.setText(tr("Searching your drives…"));
+        Spinner.turn(status, true);
     }
 
     /** For the preview: runs the search to its end without showing the window. */

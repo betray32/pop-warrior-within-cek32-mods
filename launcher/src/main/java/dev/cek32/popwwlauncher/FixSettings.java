@@ -22,7 +22,7 @@ public record FixSettings(Resolution resolution, ScreenStyle style, Set<GameMod>
                 ? new Resolution(width.get(), height.get()) : desktop;
         Set<GameMod> parts = EnumSet.noneOf(GameMod.class);
         for (GameMod mod : GameMod.values()) {
-            if (mod.key != null && ini.number(mod.section, mod.key).orElse(1) != 0) {
+            if (mod.key != null && ini.number(mod.section, mod.key).orElse(mod.standard ? 1 : 0) != 0) {
                 parts.add(mod);
             }
         }

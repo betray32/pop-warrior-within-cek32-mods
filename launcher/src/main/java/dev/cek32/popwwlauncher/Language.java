@@ -43,8 +43,7 @@ enum Language {
     static void use(Language language) {
         current = language;
         // Swing brings no Portuguese of its own.
-        for (String[] text : new String[][] {{"OptionPane.cancelButtonText", "Cancel"},
-                {"FileChooser.cancelButtonText", "Cancel"}, {"FileChooser.openButtonText", "Open"},
+        for (String[] text : new String[][] {{"FileChooser.cancelButtonText", "Cancel"}, {"FileChooser.openButtonText", "Open"},
                 {"FileChooser.directoryOpenButtonText", "Open"}, {"FileChooser.saveButtonText", "Save"}}) {
             UIManager.put(text[0], tr(text[1]));
         }

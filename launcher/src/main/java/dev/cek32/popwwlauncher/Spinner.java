@@ -1,11 +1,14 @@
 package dev.cek32.popwwlauncher;
 
+import javax.swing.Icon;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JRootPane;
 import javax.swing.Timer;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -60,6 +63,56 @@ final class Spinner extends JComponent {
         timer.start();
     }
 
+    /** Puts a small turning ring in front of the label's text, or takes it away. */
+    static void turn(JLabel label, boolean turning) {
+        if (!turning) {
+            label.setIcon(null);
+            return;
+        }
+        label.setIconTextGap(8);
+        label.setIcon(new Ring());
+        Timer timer = new Timer(30, null);
+        timer.addActionListener(e -> {
+            if (!(label.getIcon() instanceof Ring) || !label.isDisplayable()) {
+                timer.stop();
+            }
+            label.repaint();
+        });
+        timer.setInitialDelay(300); // the window may still be opening
+        timer.start();
+    }
+
+    private static final class Ring implements Icon {
+        @Override
+        public void paintIcon(Component component, Graphics graphics, int x, int y) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+            ring(g, x + 1, y + 1, 12, 2, System.nanoTime() / 1_000_000);
+            g.dispose();
+        }
+
+        @Override
+        public int getIconWidth() {
+            return 14;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return 14;
+        }
+    }
+
+    /** One turn in 0.9 seconds, while the arc grows and shrinks. */
+    private static void ring(Graphics2D g, double x, double y, int size, float width, long time) {
+        g.setStroke(new BasicStroke(width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(Theme.FIELD);
+        g.draw(new Arc2D.Double(x, y, size, size, 0, 360, Arc2D.OPEN));
+        double length = 90 + 50 * Math.sin(time / 260.0);
+        g.setColor(Theme.ACCENT);
+        g.draw(new Arc2D.Double(x, y, size, size, 90 - time % 900 * 0.4, -length, Arc2D.OPEN));
+    }
+
     void at(long time, float opacity) {
         this.time = time;
         this.opacity = opacity;
@@ -79,13 +132,7 @@ final class Spinner extends JComponent {
 
         double x = (getWidth() - RING) / 2.0;
         double y = (getHeight() - RING) / 2.0 - 18;
-        g.setStroke(new BasicStroke(4, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.setColor(Theme.FIELD);
-        g.draw(new Arc2D.Double(x, y, RING, RING, 0, 360, Arc2D.OPEN));
-        // One turn in 0.9 seconds, while the arc grows and shrinks.
-        double length = 90 + 50 * Math.sin(time / 260.0);
-        g.setColor(Theme.ACCENT);
-        g.draw(new Arc2D.Double(x, y, RING, RING, 90 - time * 0.4, -length, Arc2D.OPEN));
+        ring(g, x, y, RING, 4, time);
 
         g.setFont(Theme.BODY.deriveFont(Font.BOLD, 14f));
         g.setColor(Theme.TEXT);

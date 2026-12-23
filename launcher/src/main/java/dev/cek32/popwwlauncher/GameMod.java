@@ -2,7 +2,7 @@ package dev.cek32.popwwlauncher;
 
 import static dev.cek32.popwwlauncher.Language.tr;
 
-/** The mods in the pack, in display order. The window builds one switch for each. */
+/** The switches of the pack, in display order. */
 public enum GameMod {
 
     REVENANT("Modern PC fix", "revenant-popww by Bytekeeper", null, null,
@@ -23,14 +23,17 @@ public enum GameMod {
     SKIP_LOGOS("Skip intro logos", null, "Video", "SkipLogos",
             "Goes straight to the menu, without the company logos.",
             "The story videos still play. Press Esc, Space or Enter to skip those."),
-    CINEMATIC_FIX("First boss crash fix", null, "CEK32", "SkipCrashingVideo",
-            "Leaves out the video after the first boss, which closes the game on Steam.",
-            "Steam's copy of this video crashes the game for many players. Your file is only renamed. "
-                    + "Turn this off if you have a copy of the video that works."),
     BUTTON_ICONS("Controller button icons", null, "CEK32", "ButtonIcons",
             "Messages show your Xbox or PlayStation buttons while a pad is connected.",
             "Connect the pad before you press PLAY. Without one, messages name the keyboard and mouse. "
-                    + "A PlayStation pad needs Steam Input. With both kinds connected, Xbox buttons are shown.");
+                    + "A PlayStation pad needs Steam Input. With both kinds connected, Xbox buttons are shown."),
+    FIRST_BOSS_VIDEO("Try the video after the first boss", null, "CEK32", "FirstBossVideo", false,
+            "Off, the game skips it. On, the Steam version may close while it plays.",
+            "Steam's copy of this video crashes the game for many players. If the game closes, switch this off "
+                    + "again; you will have to repeat the fight. Your file is only renamed."),
+    INVERT_CAMERA("Camera left and right", null, "CEK32", "InvertCameraX", false,
+            "Inverted turns the camera left when the right stick goes right, as in the original game.",
+            "For Xbox pads, and PlayStation pads with Steam Input. It applies to all your profiles.");
 
     final String title;
     /** Credit shown beside the title; null for parts credited by the main fix. */
@@ -38,10 +41,18 @@ public enum GameMod {
     /** Where popww.ini keeps this switch; null for revenant-popww itself. */
     final String section;
     final String key;
+    /** Whether it is on until the player decides. */
+    final boolean standard;
     final String summary;
     final String details;
 
     GameMod(String title, String author, String section, String key, String summary, String details) {
+        this(title, author, section, key, true, summary, details);
+    }
+
+    GameMod(String title, String author, String section, String key, boolean standard, String summary,
+            String details) {
+        this.standard = standard;
         this.title = title;
         this.author = author;
         this.section = section;

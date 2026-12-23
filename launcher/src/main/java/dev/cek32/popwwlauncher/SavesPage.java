@@ -4,8 +4,8 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.filechooser.FileSystemView;
 import java.awt.BorderLayout;
@@ -158,8 +158,9 @@ final class SavesPage {
     private void restoreConfig() {
         JFileChooser chooser = chooser("Restore the configuration", "properties");
         if (chooser.showOpenDialog(profiles.getTopLevelAncestor()) != JFileChooser.APPROVE_OPTION
-                || !confirm(tr("Your mods, screen settings and the game's options will be replaced.") + "\n"
-                        + tr("The current ones are copied to the backups folder first. Continue?"))) {
+                || !confirm("Restore the configuration?",
+                        tr("Your mods, screen settings and the game's options will be replaced.") + "\n"
+                        + tr("The current ones are copied to the backups folder first."), "Restore")) {
             return;
         }
         try {
@@ -180,14 +181,16 @@ final class SavesPage {
         Path chosen = chooser.getSelectedFile().toPath();
         String typed = chosen.getFileName().toString();
         Path file = typed.toLowerCase(Locale.ROOT).endsWith(ending) ? chosen : chosen.resolveSibling(typed + ending);
-        return Files.exists(file) && !confirm(tr("%s already exists. Replace it?", file.getFileName())) ? null : file;
+        return Files.exists(file) && !confirm("Replace the file?", tr("%s already exists.", file.getFileName()),
+                "Replace") ? null : file;
     }
 
     private void restore() {
         JFileChooser chooser = chooser("Restore saved games", "zip");
         if (chooser.showOpenDialog(profiles.getTopLevelAncestor()) != JFileChooser.APPROVE_OPTION
-                || !confirm(tr("Profiles with the same name will be replaced by the ones in the backup.") + "\n"
-                        + tr("Your current saves are copied to the backups folder first. Continue?"))) {
+                || !confirm("Restore the saved games?",
+                        tr("Profiles with the same name will be replaced by the ones in the backup.") + "\n"
+                        + tr("Your current saves are copied to the backups folder first."), "Restore")) {
             return;
         }
         try {
@@ -233,9 +236,8 @@ final class SavesPage {
         return chooser;
     }
 
-    private boolean confirm(String question) {
-        return JOptionPane.showConfirmDialog(profiles.getTopLevelAncestor(), question, "CEK32 Launcher",
-                JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.OK_OPTION;
+    private boolean confirm(String title, String message, String action) {
+        return MessageDialog.confirmed(SwingUtilities.getWindowAncestor(profiles), title, message, action);
     }
 
     private static void say(JLabel place, String text) {
@@ -244,7 +246,6 @@ final class SavesPage {
     }
 
     private void fail(String what, IOException e) {
-        JOptionPane.showMessageDialog(profiles.getTopLevelAncestor(), tr(what) + ".\n" + tr(String.valueOf(e.getMessage())),
-                "CEK32 Launcher", JOptionPane.ERROR_MESSAGE);
+        MessageDialog.show(SwingUtilities.getWindowAncestor(profiles), what, tr(String.valueOf(e.getMessage())));
     }
 }

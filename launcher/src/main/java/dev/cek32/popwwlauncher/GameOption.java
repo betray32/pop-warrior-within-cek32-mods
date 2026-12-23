@@ -28,7 +28,7 @@ public enum GameOption {
     TUTORIALS(Tab.GAME, "Tutorials", 8, 0x102, 14, "On", 1, "Off", 0),
     BLOOD(Tab.GAME, "Blood", 8, 0x102, 22, "On", 1, "Off", 0),
     SLOW_MOTION(Tab.GAME, "Slow-motion shots", 8, 0x102, 10, "Many", 3, "Normal", 2, "Few", 1, "None", 0),
-    FREE_LOOK(Tab.GAME, "Camera look", 8, 0x102, 2, "Normal", 1, "Inverted", 0),
+    FREE_LOOK(Tab.GAME, "Free look", 8, 0x102, 2, "Normal", 1, "Inverted", 0),
     // The list of buttons before these two has no fixed length, so they count from the end.
     MOUSE_SPEED(Tab.GAME, "Mouse speed", 1, 0x101, -8, 0, 100, true),
     PAD_SPEED(Tab.GAME, "Gamepad sensitivity", 1, 0x101, -4, 0, 100, true);

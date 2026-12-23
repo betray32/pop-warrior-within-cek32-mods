@@ -1,6 +1,5 @@
 package dev.cek32.popwwlauncher;
 
-import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import java.awt.DisplayMode;
@@ -28,13 +27,15 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
+import static dev.cek32.popwwlauncher.Language.tr;
+
 public final class Main {
 
     public static void main(String[] args) {
         try {
             run(args);
         } catch (Exception e) {
-            JOptionPane.showMessageDialog(null, e.getMessage(), "CEK32 Launcher", JOptionPane.ERROR_MESSAGE);
+            MessageDialog.show(null, "Something went wrong", tr(String.valueOf(e.getMessage())));
             System.exit(1);
         }
         System.exit(0);
@@ -185,7 +186,7 @@ public final class Main {
                 fixed && chosen.parts().contains(GameMod.BUTTON_ICONS) ? PadBrand.of(devices) : null);
         revenant.setEnabled(fixed, icons);
         new ImportFix(gameDir).setEnabled(fixed);
-        new CinematicFix(gameDir).setEnabled(fixed && chosen.parts().contains(GameMod.CINEMATIC_FIX));
+        new CinematicFix(gameDir).setEnabled(fixed && !chosen.parts().contains(GameMod.FIRST_BOSS_VIDEO));
         GamepadFix gamepads = new GamepadFix(gameDir);
         gamepads.setEnabled(fixed);
         if (fixed) {
@@ -194,6 +195,7 @@ public final class Main {
             if (pad.isPresent()) {
                 gamepads.follow(pad.get());
             }
+            gamepads.turnCamera(chosen.parts().contains(GameMod.INVERT_CAMERA));
             log(stateDir.resolve("pad.log"), "Steam Input: " + steamInput + ", pad for the game: "
                     + pad.map(Object::toString).orElse("none"));
             chosen.write(revenant.settings(), desktop);

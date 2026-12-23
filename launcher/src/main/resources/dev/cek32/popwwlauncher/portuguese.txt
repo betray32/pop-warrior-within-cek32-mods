@@ -50,12 +50,18 @@ Goes straight to the menu, without the company logos.
 Vai direto ao menu, sem os logos das empresas.
 The story videos still play. Press Esc, Space or Enter to skip those.
 Os vídeos da história continuam. Pressione Esc, Espaço ou Enter para pulá-los.
-First boss crash fix
-Correção da queda no primeiro chefe
-Leaves out the video after the first boss, which closes the game on Steam.
-Remove o vídeo após o primeiro chefe, que fecha o jogo na Steam.
-Steam's copy of this video crashes the game for many players. Your file is only renamed. Turn this off if you have a copy of the video that works.
-A cópia deste vídeo na Steam fecha o jogo para muitos jogadores. Seu arquivo é apenas renomeado. Desligue se você tiver uma cópia do vídeo que funcione.
+Try the video after the first boss
+Tentar o vídeo após o primeiro chefe
+Off, the game skips it. On, the Steam version may close while it plays.
+Desligado, o jogo o pula. Ligado, a versão Steam pode fechar durante o vídeo.
+Steam's copy of this video crashes the game for many players. If the game closes, switch this off again; you will have to repeat the fight. Your file is only renamed.
+A cópia deste vídeo na Steam fecha o jogo para muitos jogadores. Se o jogo fechar, desligue de novo; será preciso repetir a luta. Seu arquivo é apenas renomeado.
+Camera left and right
+Câmera horizontal
+Inverted turns the camera left when the right stick goes right, as in the original game.
+Invertido vira a câmera para a esquerda com o analógico à direita, como no jogo original.
+For Xbox pads, and PlayStation pads with Steam Input. It applies to all your profiles.
+Para controles Xbox e PlayStation com Steam Input. Vale para todos os seus perfis.
 Controller button icons
 Ícones dos botões do controle
 Messages show your Xbox or PlayStation buttons while a pad is connected.
@@ -148,8 +154,8 @@ Blood
 Sangue
 Slow-motion shots
 Câmera lenta
-Camera look
-Eixo da câmera
+Free look
+Visão livre
 Mouse speed
 Velocidade do mouse
 Gamepad sensitivity
@@ -278,16 +284,30 @@ Could not restore
 Não foi possível restaurar
 Could not delete
 Não foi possível excluir
-%s already exists. Replace it?
-%s já existe. Substituir?
+Replace the file?
+Substituir o arquivo?
+%s already exists.
+%s já existe.
+Replace
+Substituir
+Restore
+Restaurar
+Close
+Fechar
+Something went wrong
+Algo deu errado
+Restore the configuration?
+Restaurar a configuração?
+Restore the saved games?
+Restaurar os jogos salvos?
 Your mods, screen settings and the game's options will be replaced.
 Seus mods, ajustes de tela e as opções do jogo serão substituídos.
-The current ones are copied to the backups folder first. Continue?
-Antes, os atuais são copiados para a pasta de backups. Continuar?
+The current ones are copied to the backups folder first.
+Antes, os atuais são copiados para a pasta de backups.
 Profiles with the same name will be replaced by the ones in the backup.
 Os perfis com o mesmo nome serão substituídos pelos do backup.
-Your current saves are copied to the backups folder first. Continue?
-Antes, seus jogos salvos atuais são copiados para a pasta de backups. Continuar?
+Your current saves are copied to the backups folder first.
+Antes, seus jogos salvos atuais são copiados para a pasta de backups.
 That file is damaged.
 Esse arquivo está danificado.
 That file is not a configuration of this launcher.

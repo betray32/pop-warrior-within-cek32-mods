@@ -238,12 +238,10 @@ public final class LauncherWindow {
     private JComponent modsPage() {
         List<JComponent> rows = new ArrayList<>();
         for (GameMod mod : GameMod.values()) {
-            JCheckBox box = Theme.style(new JCheckBox(tr(mod.title)));
-            box.setFont(Theme.BODY.deriveFont(Font.BOLD, 14f));
-            box.setSelected(shownMods.contains(mod));
-            box.addItemListener(e -> refresh());
-            mods.put(mod, box);
-            JComponent row = modRow(mod, box);
+            if (mod == GameMod.INVERT_CAMERA) {
+                continue; // among the options for playing
+            }
+            JComponent row = modRow(mod, modSwitch(mod));
             // The parts of the main fix are indented below it.
             row.setBorder(BorderFactory.createEmptyBorder(2, mod == GameMod.REVENANT ? 0 : 28, 2, 0));
             rows.add(row);
@@ -253,6 +251,15 @@ public final class LauncherWindow {
                 included("Health bar", "No more torn triangles in the corner."),
                 included("Xbox One and Series pads", "Block on RT, rewind on LT, camera on the right stick."),
                 included("Skip cinematic videos", "Esc, Space or Enter; on a pad A, B or Start."))));
+    }
+
+    private JCheckBox modSwitch(GameMod mod) {
+        JCheckBox box = Theme.style(new JCheckBox(tr(mod.title)));
+        box.setFont(Theme.BODY.deriveFont(Font.BOLD, 14f));
+        box.setSelected(shownMods.contains(mod));
+        box.addItemListener(e -> refresh());
+        mods.put(mod, box);
+        return box;
     }
 
     private JComponent modRow(GameMod mod, JCheckBox box) {
@@ -329,9 +336,23 @@ public final class LauncherWindow {
         for (GameOption option : GameOption.values()) {
             if (option.tab == tab) {
                 rows.add(row(option.title, field(option)));
+                if (option == GameOption.FREE_LOOK) {
+                    rows.add(row(GameMod.INVERT_CAMERA.title, cameraField()));
+                }
             }
         }
         return rows;
+    }
+
+    /** The game has no such option, so it is one of ours, but it looks like the one above it. */
+    private JComponent cameraField() {
+        JCheckBox box = modSwitch(GameMod.INVERT_CAMERA);
+        JComboBox<String> combo = Theme.style(new JComboBox<>(new String[] {tr("Normal"), tr("Inverted")}));
+        combo.setSelectedIndex(box.isSelected() ? 1 : 0);
+        combo.addActionListener(e -> box.setSelected(combo.getSelectedIndex() == 1));
+        box.addPropertyChangeListener("enabled", e -> combo.setEnabled(box.isEnabled()));
+        combo.setToolTipText(GameMod.INVERT_CAMERA.tooltip());
+        return combo;
     }
 
     private JComponent field(GameOption option) {
@@ -382,7 +403,9 @@ public final class LauncherWindow {
         mods.forEach((mod, box) -> {
             if (mod != GameMod.REVENANT) {
                 box.setEnabled(active);
-                summaries.get(mod).setForeground(active ? Theme.TEXT : Theme.MUTED);
+                if (summaries.containsKey(mod)) {
+                    summaries.get(mod).setForeground(active ? Theme.TEXT : Theme.MUTED);
+                }
             }
         });
         styles.setEnabled(active);

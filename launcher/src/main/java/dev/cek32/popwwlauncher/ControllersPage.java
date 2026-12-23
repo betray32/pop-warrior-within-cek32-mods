@@ -68,6 +68,7 @@ final class ControllersPage {
     /** Asking Windows takes a moment, so the window does not wait for it. */
     private static void check(Supplier<String> pad, JLabel now, JButton again) {
         now.setText(tr("Looking for your pad…"));
+        Spinner.turn(now, true);
         again.setEnabled(false);
         new SwingWorker<String, Void>() {
             @Override
@@ -83,6 +84,7 @@ final class ControllersPage {
                 } catch (InterruptedException | ExecutionException e) {
                     text = tr("The pad could not be checked.");
                 }
+                Spinner.turn(now, false);
                 now.setText(wrapped(text));
                 again.setEnabled(true);
             }

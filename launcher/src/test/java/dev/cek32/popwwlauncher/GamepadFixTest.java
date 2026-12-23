@@ -25,7 +25,7 @@ class GamepadFixTest {
         GamepadFix fix = new GamepadFix(game);
         fix.setEnabled(true);
         fix.setEnabled(true);
-        assertEquals(96, Files.size(table));
+        assertEquals(64 + 14 * 32, Files.size(table));
         fix.setEnabled(false);
         assertArrayEquals(original, Files.readAllBytes(table));
     }
@@ -106,6 +106,38 @@ class GamepadFixTest {
             pads += bare[first + 6 + 8 * i + 2] == 2 ? 1 : 0;
         }
         assertEquals(22, pads);
+    }
+
+    @Test
+    void replacesTheRecordOfEarlierVersions() throws IOException {
+        Path table = game.resolve("gamepads.dat");
+        byte[] old = java.util.Arrays.copyOf(new byte[32], 64);
+        System.arraycopy(GamepadFix.PAD, 0, old, 32, 32);
+        old[61] = 0x26;
+        old[63] = 0x27;
+        Files.write(table, old);
+        GamepadFix fix = new GamepadFix(game);
+        fix.setEnabled(true);
+        assertEquals(32 + 14 * 32, Files.size(table));
+        assertEquals(0x27, Files.readAllBytes(table)[61]);
+        fix.setEnabled(false);
+        assertArrayEquals(new byte[32], Files.readAllBytes(table));
+    }
+
+    @Test
+    void turnsTheCameraBothWaysAndNothingElse() {
+        byte[] normal = GamepadFix.corrected(profile(GamepadFix.UNKNOWN_PAD));
+        assertSame(normal, GamepadFix.turned(normal, false));
+        byte[] inverted = GamepadFix.turned(normal, true);
+        int changed = 0;
+        for (int i = 0; i < normal.length; i++) {
+            changed += normal[i] == inverted[i] || i >= 34 && i < 38 ? 0 : 1;
+        }
+        assertEquals(2, changed);
+        assertArrayEquals(normal, GamepadFix.turned(inverted, false));
+        // A camera on other axes is the player's choice.
+        byte[] own = profile(GamepadFix.UNKNOWN_PAD);
+        assertSame(own, GamepadFix.turned(own, true));
     }
 
     @Test

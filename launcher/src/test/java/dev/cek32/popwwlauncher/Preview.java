@@ -16,7 +16,7 @@ import java.util.Optional;
 /**
  * Draws the window to an image without showing it. Not a test.
  * Arguments: output.png, folder with a cover.jpg (or Steam's folder, or "-"), tab name, and "off" to switch the
- * main fix off "new" for a game without a profile, "spinner", "folder" or
+ * main fix off "new" for a game without a profile, "spinner", "confirm", "error", "folder-searching", "folder" or
  * "folder-none" for the question about the game's folder.
  * -Dlanguage=pt shows it in Portuguese.
  */
@@ -35,7 +35,7 @@ public final class Preview {
             }
         }
         EnumSet<GameMod> mods = off
-                ? EnumSet.complementOf(EnumSet.of(GameMod.REVENANT)) : EnumSet.allOf(GameMod.class);
+                ? EnumSet.complementOf(EnumSet.of(GameMod.REVENANT)) : EnumSet.complementOf(EnumSet.of(GameMod.FIRST_BOSS_VIDEO, GameMod.INVERT_CAMERA));
         Path game = java.nio.file.Files.createTempDirectory("preview");
         if (args.length < 4 || off || args[3].equals("delete") || args[3].equals("spinner")) {
             java.nio.file.Files.write(java.nio.file.Files.createDirectories(game.resolve("POPWWProfiles/Prince"))
@@ -69,8 +69,20 @@ public final class Preview {
             if (args.length > 3 && args[3].equals("delete")) {
                 content = new DeleteDialog(window.dialog(), "Prince").dialog().getContentPane();
             }
+            if (args.length > 3 && args[3].equals("confirm")) {
+                content = new MessageDialog(window.dialog(), "Restore the configuration?",
+                        Language.tr("Your mods, screen settings and the game's options will be replaced.") + "\n"
+                                + Language.tr("The current ones are copied to the backups folder first."),
+                        "Restore").dialog().getContentPane();
+            } else if (args.length > 3 && args[3].equals("error")) {
+                content = new MessageDialog(window.dialog(), "Could not restore",
+                        Language.tr("That file is damaged."), null).dialog().getContentPane();
+            }
             if (folder.get() != null) {
                 content = folder.get().dialog().getContentPane();
+                if (args[3].equals("folder-searching")) {
+                    folder.get().searching();
+                }
                 folder.get().dialog().validate();
             }
             BufferedImage image = new BufferedImage(content.getWidth(), content.getHeight(),

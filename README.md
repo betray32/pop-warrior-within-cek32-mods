@@ -14,7 +14,7 @@ Modern fixes for the Steam version of the 2004 game, installed from one window.
 
 **Starting and playing**
 - Starts on a modern PC: no crash before the first screen, and no 2004 launcher.
-- First boss crash fix: leaves out the video after the first boss, where the Steam version closes for many players.
+- Leaves out the video after the first boss, where the Steam version closes for many players. A switch lets you try it.
 - Skips the company logos. Cinematics can be skipped with Esc, Space or Enter, or A, B or Start on a pad.
 - Loading screens end as soon as the level is ready.
 
@@ -25,6 +25,7 @@ Modern fixes for the Steam version of the 2004 game, installed from one window.
 
 **Controllers**
 - Xbox One and Series pads work, with block on RT, rewind on LT and the camera on the right stick.
+- The camera turns the way the right stick points. The original game has left and right inverted; you can choose that too.
 - Messages show the buttons of your pad, Xbox or PlayStation.
 - Your profile follows the pad you connect, so you can change pads halfway through the game.
 - A guide for each pad, which says if yours will not work and why.
@@ -96,9 +97,9 @@ It asks again after you install a new version. To change the folder later, use t
 | Adds the `popww*` files and `dsoal-aldrv.dll`; `PrinceOfPersia.exe` is not replaced | Switching Modern PC fix off |
 | `POP2.EXE`: one empty 8-byte header entry, and 42 bytes of code for the button icons | Switching Modern PC fix off |
 | `prince.bf`: 5 MB added at the end for the button icons | Switching the icons off |
-| `gamepads.dat` and profiles: Xbox One and Series pads (045E:02FF) get the usual buttons | Switching the fix off; for profiles, `<name>.Profile.cek32-backup` in `POPWWProfiles` |
+| `gamepads.dat` and profiles: Xbox pads and Steam's virtual pad get the usual buttons and a camera that is not inverted | Switching the fix off; for profiles, `<name>.Profile.cek32-backup` in `POPWWProfiles` |
 | The pad that the buttons in `POPWWProfiles` belong to | Pressing PLAY with the other pad |
-| `Video\Cine\CINE0102.BIK` is renamed to `CINE0102.BIK.off` | Switching First boss crash fix off |
+| `Video\Cine\CINE0102.BIK` is renamed to `CINE0102.BIK.off` | Switching Try the video after the first boss on |
 | Game options in `POPWWProfiles` | Changing them back, or the `.cek32-backup` files |
 
 To uninstall: switch **Modern PC fix** off and press PLAY, then remove the Steam launch
@@ -111,7 +112,7 @@ Checked with Steam build 252078.
 - **Confirmed in game:** start-up, health bar, block on RT with an Xbox Series pad, a PS5 pad through Steam Input,
   borderless, Xbox and PlayStation button icons.
 - **Confirmed outside the game:** export and restore of saves and of the configuration; uninstalling returns the original files.
-- **Not confirmed yet:** the first boss crash fix, changed game options, EAX, Steam overlay
+- **Not confirmed yet:** the first boss fix, the camera's direction, changed game options, EAX, Steam overlay
   and screenshots.
 
 ## Credits

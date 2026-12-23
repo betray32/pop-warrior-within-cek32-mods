@@ -55,7 +55,7 @@ class LanguageTest {
         }
         // Texts given to tr() and to the helpers that call it.
         Pattern call = Pattern.compile("(?:\\btr|small|card|button|dangerButton|playButton|chooser|line|included|row|"
-                + "optionsCard|say|fail)\\(\\s*(?:result, |configResult, )?(\"(?:[^\"\\\\]|\\\\.)*\"(?:\\s*\\+\\s*\"[^\"]*\")*)");
+                + "optionsCard|say|fail|confirm)\\(\\s*(?:result, |configResult, )?(\"(?:[^\"\\\\]|\\\\.)*\"(?:\\s*\\+\\s*\"[^\"]*\")*)");
         try (Stream<Path> sources = Files.list(Path.of("src/main/java/dev/cek32/popwwlauncher"))) {
             for (Path source : sources.toList()) {
                 Matcher found = call.matcher(Files.readString(source, StandardCharsets.UTF_8));
