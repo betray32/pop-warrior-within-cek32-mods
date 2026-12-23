@@ -9,5 +9,6 @@ dist/
 *.big
 *.fat
 !docs/*.png
+!launcher/src/main/resources/dev/cek32/popwwlauncher/icon.png
 !third_party/revenant-popww/*.exe
 !third_party/revenant-popww/*.dll

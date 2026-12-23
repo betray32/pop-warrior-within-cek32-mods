@@ -132,7 +132,7 @@ All are included unmodified in [`third_party/revenant-popww`](third_party/revena
 
 The launcher shows the artwork in your local Steam library. To use another image, put a `cover.jpg` or
 `cover.png` next to `PoPWWLauncher.exe`, or a `cover.jpg` in `launcher` before building. No game artwork is
-included as a file of its own. The icon is original.
+included as a file of its own. The icon is not game artwork.
 
 ## License
 
