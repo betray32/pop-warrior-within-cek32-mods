@@ -66,7 +66,6 @@ public final class Main {
 
         Path launcherDir = launcherDir();
         Revenant revenant = new Revenant(launcherDir, game.gameDir());
-        TextLanguage language = new TextLanguage(game.gameDir());
         GraphicsDevice screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice();
         Resolution desktop = resolution(screen.getDisplayMode());
         List<Resolution> choices = Stream.concat(Stream.of(desktop),
@@ -76,13 +75,6 @@ public final class Main {
                 .sorted(Comparator.comparingInt(Resolution::width).thenComparingInt(Resolution::height).reversed())
                 .toList();
         FixSettings saved = FixSettings.read(revenant.settings(), desktop);
-
-        boolean spanish = language.isSupported();
-        // Other languages come from Steam and are left as they are.
-        List<LauncherWindow.Language> languages = spanish
-                ? List.of(new LauncherWindow.Language(TextLanguage.ENGLISH, "English"),
-                        new LauncherWindow.Language(TextLanguage.SPANISH, "Español"))
-                : List.of(new LauncherWindow.Language(TextLanguage.ENGLISH, "As set in Steam"));
 
         boolean available = revenant.canToggle();
         Set<GameMod> mods = EnumSet.noneOf(GameMod.class);
@@ -97,7 +89,7 @@ public final class Main {
         backUp(saves);
         LauncherWindow.Setup setup = new LauncherWindow.Setup(choices,
                 choices.contains(saved.resolution()) ? saved.resolution() : desktop, desktop, saved.style(),
-                languages, spanish ? language.current() : TextLanguage.ENGLISH, available, mods, options, saves);
+                available, mods, options, saves);
         AtomicReference<Optional<LauncherWindow.Choice>> answer = new AtomicReference<>();
         SwingUtilities.invokeAndWait(() -> answer.set(
                 new LauncherWindow(setup, CoverArt.load(launcherDir, steamDir)).ask()));
@@ -106,9 +98,6 @@ public final class Main {
         }
         LauncherWindow.Choice choice = answer.get().get();
 
-        if (spanish) {
-            language.apply(choice.language());
-        }
         boolean fixed = available && choice.mods().contains(GameMod.REVENANT);
         if (available) {
             // The library may only use the signs once the buttons are in the font.

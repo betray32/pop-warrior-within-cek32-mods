@@ -44,13 +44,6 @@ public final class LauncherWindow {
     private static final int PAGE_WIDTH = 560;
     private static final int HEIGHT = 680;
 
-    public record Language(String code, String label) {
-        @Override
-        public String toString() {
-            return label;
-        }
-    }
-
     /**
      * What the window starts with.
      *
@@ -58,11 +51,11 @@ public final class LauncherWindow {
      * @param options       current values from the player's profile; empty when there is none yet
      */
     public record Setup(List<Resolution> resolutions, Resolution selected, Resolution desktop,
-                        ScreenStyle style, List<Language> languages, String language,
+                        ScreenStyle style,
                         boolean modsAvailable, Set<GameMod> mods, Map<GameOption, Integer> options, SaveGames saves) {}
 
     /** @param changedOptions only those the player moved away from their current value */
-    public record Choice(Resolution resolution, ScreenStyle style, String language, Set<GameMod> mods,
+    public record Choice(Resolution resolution, ScreenStyle style, Set<GameMod> mods,
                          Map<GameOption, Integer> changedOptions) {}
 
     private final JDialog dialog =
@@ -78,25 +71,20 @@ public final class LauncherWindow {
     private final JLabel displayNote = small("", Theme.MUTED);
     private final JComboBox<ScreenStyle> styles = Theme.style(new JComboBox<>(ScreenStyle.values()));
     private final JComboBox<Resolution> resolutions;
-    private final JComboBox<Language> languages;
     private Choice choice;
 
     public LauncherWindow(Setup initial, Optional<BufferedImage> cover) {
         this.initial = initial;
         Theme.styleToolTips();
         resolutions = Theme.style(new JComboBox<>(initial.resolutions().toArray(Resolution[]::new)));
-        languages = Theme.style(new JComboBox<>(initial.languages().toArray(Language[]::new)));
         styles.setSelectedItem(initial.style());
         resolutions.setSelectedItem(initial.selected());
-        initial.languages().stream().filter(l -> l.code().equals(initial.language()))
-                .findFirst().ifPresent(languages::setSelectedItem);
 
         JPanel bar = clear(new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0)));
         ButtonGroup group = new ButtonGroup();
         addPage(bar, group, "Mods", modsPage());
         addPage(bar, group, "Graphics", graphicsPage());
-        addPage(bar, group, "Language and sound", languagePage());
-        addPage(bar, group, "Game", gamePage());
+        addPage(bar, group, "Game and sound", gamePage());
         addPage(bar, group, "Saves", SavesPage.create(initial.saves()));
         show("Mods");
 
@@ -145,7 +133,7 @@ public final class LauncherWindow {
             }
         });
         return new Choice((Resolution) resolutions.getSelectedItem(), (ScreenStyle) styles.getSelectedItem(),
-                ((Language) languages.getSelectedItem()).code(), selectedMods(), changed);
+                selectedMods(), changed);
     }
 
     /** What the switches say, including those that are waiting for the main fix to be switched on. */
@@ -223,18 +211,10 @@ public final class LauncherWindow {
                 optionsCard("QUALITY AND PICTURE", GameOption.Tab.GRAPHICS));
     }
 
-    private JComponent languagePage() {
-        List<JComponent> language = new ArrayList<>(List.of(row("Text", languages)));
-        language.addAll(optionRows(GameOption.Tab.LANGUAGE));
-        language.add(small(initial.languages().size() > 1
-                ? "Changes the text only. Voices and some menus follow the language set in Steam."
-                : "The launcher cannot change the language of this copy.", Theme.MUTED));
-        language.add(small("In Steam: right-click the game, Properties, General, Language.", Theme.MUTED));
-        return stack(card("LANGUAGE", language), optionsCard("VOLUME", GameOption.Tab.SOUND));
-    }
-
     private JComponent gamePage() {
-        return stack(optionsCard("GAMEPLAY AND CONTROLS", GameOption.Tab.GAME));
+        List<JComponent> sound = new ArrayList<>(optionRows(GameOption.Tab.SOUND));
+        sound.add(small("Language: in Steam, right-click the game, Properties, General.", Theme.MUTED));
+        return stack(optionsCard("GAMEPLAY AND CONTROLS", GameOption.Tab.GAME), card("SOUND AND SUBTITLES", sound));
     }
 
     private JComponent optionsCard(String title, GameOption.Tab tab) {

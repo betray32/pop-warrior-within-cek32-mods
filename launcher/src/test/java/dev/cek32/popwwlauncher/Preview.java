@@ -42,9 +42,7 @@ public final class Preview {
         SwingUtilities.invokeAndWait(() -> {
             LauncherWindow window = new LauncherWindow(new LauncherWindow.Setup(
                     List.of(desktop, new Resolution(1920, 1080)), desktop, desktop, ScreenStyle.BORDERLESS,
-                    List.of(new LauncherWindow.Language("english", "English"),
-                            new LauncherWindow.Language("spanish", "Español")),
-                    "spanish", true, mods, options, saves), CoverArt.load(art, Optional.of(art)));
+                    true, mods, options, saves), CoverArt.load(art, Optional.of(art)));
             window.show(args[2]);
             Component content = window.dialog().getContentPane();
             BufferedImage image = new BufferedImage(content.getWidth(), content.getHeight(),

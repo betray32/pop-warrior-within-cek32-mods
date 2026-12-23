@@ -22,7 +22,7 @@ public enum GameOption {
     VOICES(Tab.SOUND, "Voices", 4, 0x100, 6, 0, 100, true),
     SOUNDS(Tab.SOUND, "Effects", 4, 0x100, 10, 0, 100, true),
 
-    SUBTITLES(Tab.LANGUAGE, "Subtitles", 8, 0x102, 18, "On", 1, "Off", 0),
+    SUBTITLES(Tab.SOUND, "Subtitles", 8, 0x102, 18, "On", 1, "Off", 0),
     TUTORIALS(Tab.GAME, "Tutorials", 8, 0x102, 14, "On", 1, "Off", 0),
     BLOOD(Tab.GAME, "Blood", 8, 0x102, 22, "On", 1, "Off", 0),
     SLOW_MOTION(Tab.GAME, "Slow-motion shots", 8, 0x102, 10, "Many", 3, "Normal", 2, "Few", 1, "None", 0),
@@ -31,7 +31,7 @@ public enum GameOption {
     MOUSE_SPEED(Tab.GAME, "Mouse speed", 1, 0x101, -8, 0, 100, true),
     PAD_SPEED(Tab.GAME, "Gamepad sensitivity", 1, 0x101, -4, 0, 100, true);
 
-    enum Tab { GRAPHICS, SOUND, LANGUAGE, GAME }
+    enum Tab { GRAPHICS, SOUND, GAME }
 
     record Item(String label, int value) {
         @Override
