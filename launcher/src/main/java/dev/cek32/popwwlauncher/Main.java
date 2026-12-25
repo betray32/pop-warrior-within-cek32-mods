@@ -79,9 +79,10 @@ public final class Main {
                 // The fixes go in right away, so that the game is ready even before the first PLAY.
                 Revenant revenant = new Revenant(launcherDir, game.gameDir());
                 try {
-                    patch(runner, revenant, game.gameDir(), steamDir, stateDir,
-                            FixSettings.read(revenant.settings(), desktop),
-                            !"off".equals(settings.getProperty("fix")), desktop);
+                    FixSettings chosen = FixSettings.read(revenant.settings(), desktop);
+                    boolean fixed = !"off".equals(settings.getProperty("fix"));
+                    Busy.during(Language.tr("Preparing the game…"), () -> patch(runner, revenant, game.gameDir(),
+                            steamDir, launcherDir.resolve("textures"), stateDir, chosen, fixed, desktop));
                     settings.setProperty("game", remembered.get().toString());
                     settings.setProperty("installation", installation());
                     save(settings, settingsFile);
@@ -129,9 +130,9 @@ public final class Main {
         LauncherWindow.Setup setup = new LauncherWindow.Setup(choices,
                 choices.contains(saved.resolution()) ? saved.resolution() : desktop, desktop, saved.style(),
                 available, mods, options, saves,
-                () -> ControllersPage.status(PadBrand.devices(runner), steamInput(steamDir),
+                saved.pad(), choice -> ControllersPage.status(choice, PadBrand.devices(runner), steamInput(steamDir),
                         steamDir.isPresent() && SteamLayout.sendsKeys(steamDir.get(), SteamLayout.entry(System.getenv()))),
-                config, game.gameDir(), language -> {
+                config, game.gameDir(), TexturePack.exists(launcherDir.resolve("textures")), language -> {
                     settings.setProperty("language", language.code);
                     try {
                         save(settings, settingsFile);
@@ -153,8 +154,10 @@ public final class Main {
 
         boolean fixed = available && choice.mods().contains(GameMod.REVENANT);
         if (available) {
-            patch(runner, revenant, game.gameDir(), steamDir, stateDir,
-                    new FixSettings(choice.resolution(), choice.style(), choice.mods()), fixed, desktop);
+            FixSettings chosen =
+                    new FixSettings(choice.resolution(), choice.style(), choice.mods(), choice.pad());
+            Busy.during(Language.tr("Preparing the game…"), () -> patch(runner, revenant, game.gameDir(), steamDir,
+                    launcherDir.resolve("textures"), stateDir, chosen, fixed, desktop));
             settings.setProperty("fix", fixed ? "on" : "off");
             save(settings, settingsFile);
         }
@@ -182,16 +185,19 @@ public final class Main {
     }
 
     /** Puts the chosen fixes into the game's files, or takes them all out again. */
-    static void patch(CommandRunner runner, Revenant revenant, Path gameDir, Optional<Path> steamDir, Path stateDir,
-            FixSettings chosen, boolean fixed, Resolution desktop) throws Exception {
+    static void patch(CommandRunner runner, Revenant revenant, Path gameDir, Optional<Path> steamDir,
+            Path textures, Path stateDir, FixSettings chosen, boolean fixed, Resolution desktop) throws Exception {
         if (!revenant.canToggle()) {
             return;
         }
         String devices = PadBrand.devices(runner);
         boolean icons = new ButtonIcons(gameDir).show(
-                fixed && chosen.parts().contains(GameMod.BUTTON_ICONS) ? PadBrand.of(devices) : null);
+                fixed ? chosen.pad().brand(devices) : null,
+                fixed && chosen.parts().contains(GameMod.SHARP_LETTERS),
+                fixed && chosen.parts().contains(GameMod.TEXTURES) ? TexturePack.open(textures).orElse(null) : null);
         revenant.setEnabled(fixed, icons);
         new ImportFix(gameDir).setEnabled(fixed);
+        new MemoryFix(gameDir).setEnabled(fixed);
         new CinematicFix(gameDir).setEnabled(fixed && !chosen.parts().contains(GameMod.FIRST_BOSS_VIDEO));
         GamepadFix gamepads = new GamepadFix(gameDir);
         gamepads.setEnabled(fixed);

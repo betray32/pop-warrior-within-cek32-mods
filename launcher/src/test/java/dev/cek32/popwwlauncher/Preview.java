@@ -16,9 +16,9 @@ import java.util.Optional;
 /**
  * Draws the window to an image without showing it. Not a test.
  * Arguments: output.png, folder with a cover.jpg (or Steam's folder, or "-"), tab name, and "off" to switch the
- * main fix off "new" for a game without a profile, "spinner", "confirm", "error", "folder-searching", "folder" or
+ * main fix off, "about", "busy", "new" for a game without a profile, "spinner", "confirm", "error", "folder-searching", "folder" or
  * "folder-none" for the question about the game's folder.
- * -Dlanguage=pt shows it in Portuguese.
+ * -Dlanguage=pt shows it in Portuguese, -Dpad=XBOX with that pad chosen.
  */
 public final class Preview {
 
@@ -42,14 +42,15 @@ public final class Preview {
                     .resolve("Profile.DAT"), new byte[1]);
         }
         SaveGames saves = new SaveGames(game, game.resolve("backups"));
-        String status = ControllersPage.status("HID\\VID_054C&PID_0CE6&MI_03", true, true);
+        PadChoice pad = PadChoice.valueOf(System.getProperty("pad", "AUTOMATIC"));
         java.util.concurrent.atomic.AtomicReference<LauncherWindow> made = new java.util.concurrent.atomic.AtomicReference<>();
         SwingUtilities.invokeAndWait(() -> made.set(new LauncherWindow(new LauncherWindow.Setup(
                     List.of(desktop, new Resolution(1920, 1080)), desktop, desktop, ScreenStyle.BORDERLESS,
-                    true, mods, options, saves, () -> status,
+                    true, mods, options, saves, pad,
+                    choice -> ControllersPage.status(choice, "HID\\VID_054C&PID_0CE6&MI_03", true, false),
                     new ConfigBackup(game.resolve("popww.ini"), new GameProfiles(game), game.resolve("backups/config"),
                             desktop),
-                    Path.of("D:\\SteamLibrary\\steamapps\\common\\Prince of Persia The Warrior Within"),
+                    Path.of("D:\\SteamLibrary\\steamapps\\common\\Prince of Persia The Warrior Within"), true,
                     language -> {}), CoverArt.load(art, Optional.of(art)))));
         java.util.concurrent.atomic.AtomicReference<GameFolderDialog> folder = new java.util.concurrent.atomic.AtomicReference<>();
         if (args.length > 3 && args[3].startsWith("folder")) {
@@ -74,6 +75,12 @@ public final class Preview {
                         Language.tr("Your mods, screen settings and the game's options will be replaced.") + "\n"
                                 + Language.tr("The current ones are copied to the backups folder first."),
                         "Restore").dialog().getContentPane();
+            } else if (args.length > 3 && args[3].equals("about")) {
+                content = new AboutDialog(window.dialog()).dialog().getContentPane();
+            } else if (args.length > 3 && args[3].equals("busy")) {
+                Spinner spinner = new Spinner(Language.tr("Preparing the game…"));
+                spinner.at(400, 1);
+                content = Busy.window(spinner).getRootPane();
             } else if (args.length > 3 && args[3].equals("error")) {
                 content = new MessageDialog(window.dialog(), "Could not restore",
                         Language.tr("That file is damaged."), null).dialog().getContentPane();

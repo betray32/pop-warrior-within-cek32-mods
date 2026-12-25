@@ -70,6 +70,14 @@ enum PadBrand {
         return Optional.ofNullable(found);
     }
 
+    /** Whether a pad of this kind is there. Beside a PlayStation pad, 028E is Steam's copy of it. */
+    boolean connected(String devices) {
+        String ids = devices.toLowerCase(Locale.ROOT);
+        boolean sony = SONY.matcher(ids).find();
+        return this == PLAYSTATION ? sony
+                : MICROSOFT.matcher(ids).find() || !sony && XBOX_PRODUCT.matcher(ids).find();
+    }
+
     /** PlayStation when only such a pad is connected; Xbox in any other case. */
     static PadBrand of(String devices) {
         String ids = devices.toLowerCase(Locale.ROOT);

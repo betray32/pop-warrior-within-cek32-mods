@@ -7,12 +7,17 @@ import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.UnaryOperator;
+import java.util.stream.IntStream;
 
 /**
  * Replaces files in prince.bf without overwriting any of its data. New versions go at the end of the archive
@@ -30,7 +35,14 @@ final class GameArchive {
     private static final int INDEX = 68;
     private static final int SECTOR = 2048;
     private static final int BLOCK = 0x20000;
+    /**
+     * The game first reads 0x20000 bytes of a file and crashes unless they hold a whole block with its sizes.
+     * A full block that is not packed is too long for that, so ours are half as large.
+     */
+    private static final int OURS_MOST = BLOCK / 2;
     static final int SIZES = 0xfc000002;
+    /** Files edited at the same time. */
+    private static final int AT_ONCE = 8;
     /** Last sector of an archive we changed: version, list of (entry number, old position), count, old length, this. */
     private static final long OURS = 0x31444150324b4543L; // "CEK2PAD1"
 
@@ -51,14 +63,15 @@ final class GameArchive {
                 return 0;
             }
             // Cut off while the index was being written: some entries still point to the old files.
-            long oldLength = Integer.toUnsignedLong(undo.getInt(SECTOR - 12));
-            for (int i = 0; i < undo.getInt(SECTOR - 16); i++) {
-                long at = INDEX + 8L * undo.getInt(SECTOR - 16 - 8 * (i + 1));
+            int last = undo.capacity();
+            long oldLength = Integer.toUnsignedLong(undo.getInt(last - 12));
+            for (int i = 0; i < undo.getInt(last - 16); i++) {
+                long at = INDEX + 8L * undo.getInt(undoEntry(i, last));
                 if (Integer.toUnsignedLong(read(channel, at, 4).getInt(0)) < oldLength) {
                     return -1;
                 }
             }
-            return undo.getInt(0);
+            return undo.getInt(last - SECTOR);
         }
     }
 
@@ -69,6 +82,10 @@ final class GameArchive {
      * @param version any number but 0
      */
     boolean replace(int version, Set<Integer> keys, UnaryOperator<byte[]> editor) throws IOException {
+        return replace(version, keys, (key, data) -> editor.apply(data));
+    }
+
+    boolean replace(int version, Set<Integer> keys, BiFunction<Integer, byte[], byte[]> editor) throws IOException {
         if (!Files.isRegularFile(file) || version() != 0) {
             return false;
         }
@@ -81,57 +98,108 @@ final class GameArchive {
             int count = header.getInt(8);
             ByteBuffer index = read(channel, INDEX, 8 * count);
             Set<Integer> missing = new HashSet<>(keys);
-            Map<Integer, byte[]> changed = new LinkedHashMap<>();
-            Map<Integer, Integer> sizes = new LinkedHashMap<>();
+            List<Integer> entries = new ArrayList<>();
             int table = -1;
             for (int i = 0; i < count; i++) {
                 int key = index.getInt(8 * i + 4);
                 if (key == SIZES) {
                     table = i;
                 } else if (missing.remove(key)) {
-                    long position = Integer.toUnsignedLong(index.getInt(8 * i));
-                    ByteBuffer packed = read(channel, position + 4, read(channel, position, 4).getInt(0));
-                    byte[] edited = edit(packed, editor);
-                    if (edited == null) {
-                        return false;
-                    }
-                    changed.put(i, edited);
-                    sizes.put(key, size(ByteBuffer.wrap(edited, 4, edited.length - 4).slice()));
+                    entries.add(i);
                 }
             }
             if (!missing.isEmpty() || table < 0) {
                 return false;
             }
+            entries.add(table);
+            return append(channel, end, version, index, entries, editor);
+        } catch (RuntimeException e) {
+            return false; // Not an archive we understand. Nothing was written yet.
+        }
+    }
+
+    /**
+     * The archive always ends with the list to undo everything, also while this is not finished.
+     *
+     * @param entries places in the index; the table of sizes is the last one
+     */
+    private static boolean append(FileChannel channel, long end, int version, ByteBuffer index,
+            List<Integer> entries, BiFunction<Integer, byte[], byte[]> editor) throws IOException {
+        ByteBuffer undo = little(SECTOR * undoSectors(entries.size()));
+        int last = undo.capacity();
+        undo.putInt(last - SECTOR, version);
+        for (int i = 0; i < entries.size(); i++) {
+            int at = undoEntry(i, last);
+            undo.putInt(at, entries.get(i)).putInt(at + 4, index.getInt(8 * entries.get(i)));
+        }
+        undo.putInt(last - 16, entries.size()).putInt(last - 12, Math.toIntExact(end)).putLong(last - 8, OURS);
+
+        Map<Integer, Integer> positions = new LinkedHashMap<>();
+        Map<Integer, Integer> sizes = new LinkedHashMap<>();
+        long next = end;
+        boolean done = false;
+        try {
+            for (int from = 0; from < entries.size() - 1; from += AT_ONCE) {
+                List<Integer> some = entries.subList(from, Math.min(from + AT_ONCE, entries.size() - 1));
+                List<ByteBuffer> packed = new ArrayList<>();
+                for (int entry : some) {
+                    long position = Integer.toUnsignedLong(index.getInt(8 * entry));
+                    packed.add(read(channel, position + 4, read(channel, position, 4).getInt(0)));
+                }
+                List<Optional<byte[]>> edited = IntStream.range(0, some.size()).parallel().mapToObj(i ->
+                        Optional.ofNullable(edit(packed.get(i),
+                                data -> editor.apply(index.getInt(8 * some.get(i) + 4), data)))).toList();
+                for (int i = 0; i < some.size(); i++) {
+                    if (edited.get(i).isEmpty()) {
+                        return false;
+                    }
+                    byte[] file = edited.get(i).get();
+                    sizes.put(index.getInt(8 * some.get(i) + 4),
+                            size(ByteBuffer.wrap(file, 4, file.length - 4).slice()));
+                    positions.put(some.get(i), Math.toIntExact(next));
+                    next = append(channel, next, file, undo);
+                }
+            }
+            int table = entries.get(entries.size() - 1);
             long tablePosition = Integer.toUnsignedLong(index.getInt(8 * table));
-            byte[] newTable = resize(read(channel, tablePosition, 4 + read(channel, tablePosition, 4).getInt(0)), sizes);
+            byte[] newTable =
+                    resize(read(channel, tablePosition, 4 + read(channel, tablePosition, 4).getInt(0)), sizes);
             if (newTable == null) {
                 return false;
             }
-            changed.put(table, newTable);
-
-            ByteBuffer undo = little(SECTOR).putInt(0, version);
-            Map<Integer, Integer> positions = new LinkedHashMap<>();
-            long next = end;
-            int entry = SECTOR - 16 - 8 * changed.size();
-            for (Map.Entry<Integer, byte[]> replacement : changed.entrySet()) {
-                positions.put(replacement.getKey(), Math.toIntExact(next));
-                undo.putInt(entry, replacement.getKey()).putInt(entry + 4, index.getInt(8 * replacement.getKey()));
-                entry += 8;
-                write(channel, next, ByteBuffer.wrap(replacement.getValue()));
-                next += replacement.getValue().length;
-            }
-            undo.putInt(SECTOR - 16, changed.size()).putInt(SECTOR - 12, Math.toIntExact(end))
-                    .putLong(SECTOR - 8, OURS);
-            write(channel, next, undo);
+            positions.put(table, Math.toIntExact(next));
+            append(channel, next, newTable, undo);
             // The index changes last: until then the game does not see any of this.
             channel.force(true);
             for (Map.Entry<Integer, Integer> position : positions.entrySet()) {
                 write(channel, INDEX + 8L * position.getKey(), little(4).putInt(0, position.getValue()));
             }
+            done = true;
             return true;
         } catch (RuntimeException e) {
-            return false; // Not an archive we understand. Nothing was written yet.
+            return false;
+        } finally {
+            if (!done && positions.size() < entries.size()) {
+                channel.truncate(end);
+            }
         }
+    }
+
+    /** Writes the list to undo behind the file first, so that the archive never ends without it. */
+    private static long append(FileChannel channel, long at, byte[] file, ByteBuffer undo) throws IOException {
+        write(channel, at + file.length, undo.duplicate().order(ByteOrder.LITTLE_ENDIAN).clear());
+        write(channel, at, ByteBuffer.wrap(file));
+        return at + file.length;
+    }
+
+    /** The last sector starts with the version and ends with 16 bytes; the entries go backwards from there. */
+    private static int undoSectors(int entries) {
+        return entries <= (SECTOR - 16 - 8) / 8 ? 1 : 1 + (8 * entries - (SECTOR - 24) + SECTOR - 1) / SECTOR;
+    }
+
+    private static int undoEntry(int i, int length) {
+        int inLast = (SECTOR - 16 - 8) / 8;
+        return i < inLast ? length - 16 - 8 * (i + 1) : length - SECTOR - 8 * (i - inLast + 1);
     }
 
     void undo() throws IOException {
@@ -140,12 +208,13 @@ final class GameArchive {
         }
         try (FileChannel channel = FileChannel.open(file, StandardOpenOption.READ, StandardOpenOption.WRITE)) {
             ByteBuffer undo = undoList(channel);
-            for (int i = 0; i < undo.getInt(SECTOR - 16); i++) {
-                int entry = SECTOR - 16 - 8 * (i + 1);
+            int last = undo.capacity();
+            for (int i = 0; i < undo.getInt(last - 16); i++) {
+                int entry = undoEntry(i, last);
                 write(channel, INDEX + 8L * undo.getInt(entry), little(4).putInt(0, undo.getInt(entry + 4)));
             }
             channel.force(true);
-            channel.truncate(Integer.toUnsignedLong(undo.getInt(SECTOR - 12)));
+            channel.truncate(Integer.toUnsignedLong(undo.getInt(last - 12)));
         }
     }
 
@@ -154,7 +223,11 @@ final class GameArchive {
             return null;
         }
         ByteBuffer last = read(channel, channel.size() - SECTOR, SECTOR);
-        return last.getLong(SECTOR - 8) == OURS ? last : null;
+        if (last.getLong(SECTOR - 8) != OURS) {
+            return null;
+        }
+        int length = SECTOR * undoSectors(last.getInt(SECTOR - 16));
+        return read(channel, channel.size() - length, length);
     }
 
     /** The size of a packed file in the table: its length and its blocks, without the zeros at the end. */
@@ -180,7 +253,7 @@ final class GameArchive {
                 ? Arrays.copyOf(table.array(), (table.limit() + SECTOR - 1) / SECTOR * SECTOR) : null;
     }
 
-    /** The same file with the blocks that the editor changed stored unpacked, or null. */
+    /** The same file with the blocks that the editor changed packed again, or null. It may have another length. */
     private static byte[] edit(ByteBuffer file, UnaryOperator<byte[]> editor) {
         int blocks = 0;
         int unpackedSize = 0;
@@ -205,24 +278,51 @@ final class GameArchive {
             starts[i + 1] = from;
         }
         byte[] after = editor.apply(before.clone());
-        if (after == null || after.length != before.length) {
+        if (after == null) {
             return null;
         }
         // Length, blocks, then zeros up to the next sector, as in the original files.
-        ByteBuffer result = little((4 + unpackedSize + 8 * blocks + 16) / SECTOR * SECTOR + SECTOR);
+        int most = Math.max(before.length, after.length) + 8 * (2 * blocks + after.length / OURS_MOST + 1);
+        ByteBuffer result = little((4 + most + 16) / SECTOR * SECTOR + SECTOR);
         result.position(4);
-        for (int i = 0, at = 0; i < blocks; i++) {
+        int at = 0;
+        for (int i = 0; i < blocks; i++) {
             int size = file.getInt(starts[i]);
+            if (after.length != before.length
+                    && (at + size > after.length || !Arrays.equals(before, at, at + size, after, at, at + size))) {
+                break; // from here on nothing is where it was
+            }
             if (Arrays.equals(before, at, at + size, after, at, at + size)) {
                 result.put(file.slice(starts[i], starts[i + 1] - starts[i]));
             } else {
-                result.putInt(size).putInt(size).put(after, at, size);
+                pack(result, after, at, at + size);
             }
             at += size;
         }
+        pack(result, after, at, after.length);
         int length = (result.position() + 16 + SECTOR - 1) / SECTOR * SECTOR;
         result.putInt(0, length - 4);
         return Arrays.copyOf(result.array(), length);
+    }
+
+    private static void store(ByteBuffer result, byte[] data, int from, int to) {
+        for (int at = from; at < to; at += OURS_MOST) {
+            int size = Math.min(OURS_MOST, to - at);
+            result.putInt(size).putInt(size).put(data, at, size);
+        }
+    }
+
+    /** Packed when that makes it shorter. */
+    private static void pack(ByteBuffer result, byte[] data, int from, int to) {
+        for (int at = from; at < to; at += BLOCK) {
+            int size = Math.min(BLOCK, to - at);
+            byte[] packed = Lzo.pack(data, at, size);
+            if (packed.length < size - size / 32) {
+                result.putInt(size).putInt(packed.length).put(packed);
+            } else {
+                store(result, data, at, at + size);
+            }
+        }
     }
 
     private static ByteBuffer read(FileChannel channel, long position, int length) throws IOException {

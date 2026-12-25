@@ -8,16 +8,19 @@ import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JList;
+import javax.swing.JPanel;
 import javax.swing.JSlider;
 import javax.swing.JToggleButton;
 import javax.swing.ToolTipManager;
 import javax.swing.UIManager;
 import javax.swing.plaf.basic.BasicComboBoxUI;
 import javax.swing.plaf.basic.BasicSliderUI;
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -155,14 +158,30 @@ final class Theme {
         return tab;
     }
 
-    /** One side of the switch between languages; it lies on the artwork, so it brings its own background. */
-    static JToggleButton language(String text) {
+    /** Holds the buttons of a choice, next to each other. */
+    static JPanel segments(Color background) {
+        JPanel all = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0)) {
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                Graphics2D g = smooth(graphics);
+                g.setColor(background);
+                g.fillRoundRect(0, 0, getWidth(), getHeight(), 18, 18);
+                g.dispose();
+            }
+        };
+        all.setOpaque(false);
+        all.setBorder(BorderFactory.createEmptyBorder(3, 3, 3, 3));
+        return all;
+    }
+
+    /** One of a few choices of which one is on. */
+    static JToggleButton segment(String text) {
         JToggleButton button = new JToggleButton(text) {
             @Override
             protected void paintComponent(Graphics graphics) {
                 Graphics2D g = smooth(graphics);
                 if (isSelected()) {
-                    g.setColor(ACTIVE);
+                    g.setColor(isEnabled() ? ACTIVE : FIELD.brighter());
                     g.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
                 }
                 if (isFocusOwner()) {
@@ -284,6 +303,56 @@ final class Theme {
         button.setContentAreaFilled(false);
         button.setFocusPainted(false);
         button.setBorder(BorderFactory.createEmptyBorder(8, 18, 8, 18));
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return button;
+    }
+
+    /** Text that opens something, without the weight of a button. */
+    static JButton link(String text, Color color) {
+        JButton button = new JButton(text) {
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                super.paintComponent(graphics);
+                if (getModel().isRollover() || isFocusOwner()) {
+                    graphics.setColor(getForeground());
+                    graphics.drawLine(0, getHeight() - 3, getWidth(), getHeight() - 3);
+                }
+            }
+        };
+        button.setFont(BODY.deriveFont(12f));
+        button.setForeground(color);
+        button.setContentAreaFilled(false);
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createEmptyBorder(4, 0, 5, 0));
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return button;
+    }
+
+    /** The cross in the corner of a pop-up. */
+    static JButton closeButton() {
+        JButton button = new JButton() {
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                Graphics2D g = smooth(graphics);
+                if (getModel().isRollover() || isFocusOwner()) {
+                    g.setColor(FIELD);
+                    g.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+                }
+                g.setColor(TEXT);
+                g.setStroke(new BasicStroke(2, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                int from = getWidth() / 2 - 6;
+                int to = getWidth() / 2 + 6;
+                g.drawLine(from, from, to, to);
+                g.drawLine(from, to, to, from);
+                g.dispose();
+            }
+        };
+        button.setPreferredSize(new Dimension(34, 34));
+        button.setContentAreaFilled(false);
+        button.setFocusPainted(false);
+        button.setBorder(BorderFactory.createEmptyBorder());
+        button.setToolTipText(tr("Close"));
+        button.getAccessibleContext().setAccessibleName(tr("Close"));
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return button;
     }

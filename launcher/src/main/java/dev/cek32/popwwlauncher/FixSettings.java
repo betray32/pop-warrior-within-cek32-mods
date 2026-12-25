@@ -7,7 +7,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /** The part of popww.ini the launcher manages. Anything missing has the default of revenant-popww. */
-public record FixSettings(Resolution resolution, ScreenStyle style, Set<GameMod> parts) {
+public record FixSettings(Resolution resolution, ScreenStyle style, Set<GameMod> parts, PadChoice pad) {
 
     private static final String DISPLAY = "Display";
     /** Our own section; revenant-popww ignores it. */
@@ -30,7 +30,11 @@ public record FixSettings(Resolution resolution, ScreenStyle style, Set<GameMod>
         boolean borderless = ini.number(OURS, "Borderless").orElse(0) != 0;
         ScreenStyle style = fullscreen ? ScreenStyle.FULLSCREEN
                 : borderless ? ScreenStyle.BORDERLESS : ScreenStyle.WINDOW;
-        return new FixSettings(resolution, style, parts);
+        // Earlier versions only had a switch for the buttons of the pad.
+        PadChoice pad = ini.number(OURS, "Controller").filter(v -> v >= 0 && v < PadChoice.values().length)
+                .map(v -> PadChoice.values()[v])
+                .orElse(ini.number(OURS, "ButtonIcons").orElse(1) == 0 ? PadChoice.KEYBOARD : PadChoice.AUTOMATIC);
+        return new FixSettings(resolution, style, parts, pad);
     }
 
     public void write(Path file, Resolution desktop) throws IOException {
@@ -40,6 +44,7 @@ public record FixSettings(Resolution resolution, ScreenStyle style, Set<GameMod>
         ini.set(DISPLAY, "Height", follow ? 0 : resolution.height());
         ini.set(DISPLAY, "Fullscreen", style == ScreenStyle.FULLSCREEN ? 1 : 0);
         ini.set(OURS, "Borderless", style == ScreenStyle.BORDERLESS ? 1 : 0);
+        ini.set(OURS, "Controller", pad.ordinal());
         for (GameMod mod : GameMod.values()) {
             if (mod.key != null) {
                 ini.set(mod.section, mod.key, parts.contains(mod) ? 1 : 0);

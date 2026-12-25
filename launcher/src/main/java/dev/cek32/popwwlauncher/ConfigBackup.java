@@ -102,7 +102,7 @@ final class ConfigBackup {
             if (Files.isRegularFile(ini)) {
                 Files.copy(ini, copy, StandardCopyOption.REPLACE_EXISTING);
             }
-            new FixSettings(choice.resolution(), choice.style(), choice.mods()).write(copy, desktop);
+            new FixSettings(choice.resolution(), choice.style(), choice.mods(), choice.pad()).write(copy, desktop);
             content.setProperty(INI, Files.readString(copy, StandardCharsets.ISO_8859_1));
         } finally {
             Files.deleteIfExists(copy);

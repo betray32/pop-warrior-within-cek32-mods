@@ -23,7 +23,7 @@ class LauncherTest {
     void settingsRoundTripAndKeepTheRestOfTheFile() throws IOException {
         Path ini = temp.resolve("popww.ini");
         Files.writeString(ini, "; mine\r\n[Display]\r\nWidth=0\r\n\r\n[Hardware.CAPS]\r\nInvertFogRange=1\r\n");
-        FixSettings wanted = new FixSettings(HD, ScreenStyle.WINDOW, EnumSet.of(GameMod.EAX));
+        FixSettings wanted = new FixSettings(HD, ScreenStyle.WINDOW, EnumSet.of(GameMod.EAX), PadChoice.XBOX);
         wanted.write(ini, QHD);
         assertEquals(wanted, FixSettings.read(ini, QHD));
         String text = Files.readString(ini);
@@ -34,7 +34,7 @@ class LauncherTest {
     @Test
     void desktopResolutionIsStoredAsFollowTheDesktop() throws IOException {
         Path ini = temp.resolve("popww.ini");
-        new FixSettings(QHD, ScreenStyle.FULLSCREEN, EnumSet.noneOf(GameMod.class)).write(ini, QHD);
+        new FixSettings(QHD, ScreenStyle.FULLSCREEN, EnumSet.noneOf(GameMod.class), PadChoice.AUTOMATIC).write(ini, QHD);
         assertTrue(Files.readString(ini).contains("Width=0"));
         assertEquals(HD, FixSettings.read(ini, HD).resolution());
     }
@@ -51,7 +51,7 @@ class LauncherTest {
     void borderlessIsAWindowOfTheSizeOfTheDesktop() throws IOException {
         Path ini = temp.resolve("popww.ini");
         assertEquals(QHD, ScreenStyle.BORDERLESS.fit(HD, QHD, List.of(QHD, HD)));
-        new FixSettings(QHD, ScreenStyle.BORDERLESS, EnumSet.noneOf(GameMod.class)).write(ini, QHD);
+        new FixSettings(QHD, ScreenStyle.BORDERLESS, EnumSet.noneOf(GameMod.class), PadChoice.AUTOMATIC).write(ini, QHD);
         assertEquals(ScreenStyle.BORDERLESS, FixSettings.read(ini, QHD).style());
         assertTrue(Files.readString(ini).contains("Fullscreen=0"));
     }
@@ -82,5 +82,15 @@ class LauncherTest {
         Files.writeString(temp.resolve("steam/steamapps/libraryfolders.vdf"),
                 "\"path\"\t\t\"" + library.toString().replace("\\", "\\\\") + "\"");
         assertEquals(List.of(temp.resolve("steam"), library), SteamInstall.libraries(temp.resolve("steam")));
+    }
+
+    @Test
+    void keepsAButtonSwitchOfEarlierVersions() throws IOException {
+        Path ini = Files.writeString(temp.resolve("old.ini"), "[CEK32]\nButtonIcons=0\n");
+        assertEquals(PadChoice.KEYBOARD, FixSettings.read(ini, QHD).pad());
+        Files.writeString(ini, "[CEK32]\nButtonIcons=0\nController=2\n");
+        assertEquals(PadChoice.PLAYSTATION, FixSettings.read(ini, QHD).pad());
+        Files.writeString(ini, "[CEK32]\nController=9\n");
+        assertEquals(PadChoice.AUTOMATIC, FixSettings.read(ini, QHD).pad());
     }
 }

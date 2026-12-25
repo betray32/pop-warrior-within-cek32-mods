@@ -31,9 +31,9 @@ public enum GameOption {
     FREE_LOOK(Tab.GAME, "Free look", 8, 0x102, 2, "Normal", 1, "Inverted", 0),
     // The list of buttons before these two has no fixed length, so they count from the end.
     MOUSE_SPEED(Tab.GAME, "Mouse speed", 1, 0x101, -8, 0, 100, true),
-    PAD_SPEED(Tab.GAME, "Gamepad sensitivity", 1, 0x101, -4, 0, 100, true);
+    PAD_SPEED(Tab.PAD, "Gamepad sensitivity", 1, 0x101, -4, 0, 100, true);
 
-    enum Tab { GRAPHICS, SOUND, GAME }
+    enum Tab { GRAPHICS, SOUND, GAME, PAD }
 
     record Item(String label, int value) {
         @Override

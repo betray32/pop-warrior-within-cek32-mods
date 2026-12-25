@@ -18,12 +18,12 @@ class ControllersPageTest {
 
     @Test
     void tellsWhatIsWrong() {
-        assertTrue(ControllersPage.status("", true, false).startsWith("No pad"));
-        assertTrue(ControllersPage.status(XBOX, false, true).endsWith("Nothing looks wrong."));
-        assertTrue(ControllersPage.status(XBOX, true, true).contains("keyboard keys"));
-        assertTrue(ControllersPage.status(SONY, false, false).contains("Steam Input looks off"));
-        assertTrue(ControllersPage.status(SONY, true, false).startsWith("PlayStation pad found. "));
-        assertTrue(ControllersPage.status(BLUETOOTH + "\n" + SONY, false, false).startsWith("Xbox pad found. "));
+        assertTrue(status("", true, false).startsWith("No pad"));
+        assertTrue(status(XBOX, false, true).endsWith("Nothing looks wrong."));
+        assertTrue(status(XBOX, true, true).contains("keyboard keys"));
+        assertTrue(status(SONY, false, false).contains("Steam Input looks off"));
+        assertTrue(status(SONY, true, false).startsWith("PlayStation pad found. "));
+        assertTrue(status(BLUETOOTH + "\n" + SONY, false, false).startsWith("Xbox pad found. "));
     }
 
     @Test
@@ -51,5 +51,22 @@ class ControllersPageTest {
         assertEquals(13500, SteamLayout.entry(Map.of("SteamGameId", "13500")));
         long added = 3000000000L << 32 | 0x02000000L;
         assertEquals(3000000000L, SteamLayout.entry(Map.of("SteamGameId", Long.toUnsignedString(added))));
+    }
+
+    private static String status(String devices, boolean steamInput, boolean sendsKeys) {
+        return ControllersPage.status(PadChoice.AUTOMATIC, devices, steamInput, sendsKeys).text();
+    }
+
+    @Test
+    void followsTheChoiceOfThePlayer() {
+        assertEquals(PadBrand.XBOX, PadChoice.XBOX.brand(SONY));
+        assertEquals(PadBrand.PLAYSTATION, PadChoice.AUTOMATIC.brand(SONY));
+        assertNull(PadChoice.KEYBOARD.brand(SONY));
+        ControllersPage.Status missing = ControllersPage.status(PadChoice.XBOX, SONY, true, false);
+        assertTrue(missing.text().startsWith("No Xbox pad found."));
+        assertEquals(PadBrand.XBOX, missing.brand());
+        assertTrue(ControllersPage.status(PadChoice.PLAYSTATION, BLUETOOTH + "\n" + SONY, false, false).text()
+                .contains("Steam Input looks off"));
+        assertNull(ControllersPage.status(PadChoice.KEYBOARD, "", false, false).brand());
     }
 }

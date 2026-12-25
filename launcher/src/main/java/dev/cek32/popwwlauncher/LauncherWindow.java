@@ -37,8 +37,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.IntSupplier;
-import java.util.function.Supplier;
 
 import static dev.cek32.popwwlauncher.Language.tr;
 
@@ -53,18 +53,20 @@ public final class LauncherWindow {
      * What the window starts with.
      *
      * @param modsAvailable false when revenant-popww cannot be installed in this game folder
-     * @param pad           says how the connected pad is doing; slow
+     * @param padStatus     says how the connected pad is doing; slow
      * @param language      told when the player changes it
      * @param options       current values from the player's profile; empty when there is none yet
      */
     public record Setup(List<Resolution> resolutions, Resolution selected, Resolution desktop,
                         ScreenStyle style,
                         boolean modsAvailable, Set<GameMod> mods, Map<GameOption, Integer> options, SaveGames saves,
-                        Supplier<String> pad, ConfigBackup config, Path gameDir, Consumer<Language> language) {}
+                        PadChoice pad, Function<PadChoice, ControllersPage.Status> padStatus,
+                        ConfigBackup config, Path gameDir, boolean textures,
+                        Consumer<Language> language) {}
 
     /** @param changedOptions only those the player moved away from their current value */
     public record Choice(Resolution resolution, ScreenStyle style, Set<GameMod> mods,
-                         Map<GameOption, Integer> changedOptions) {}
+                         Map<GameOption, Integer> changedOptions, PadChoice pad) {}
 
     private final JDialog dialog =
             new JDialog((JDialog) null, "Prince of Persia: Warrior Within — CEK32 Launcher", true);
@@ -83,6 +85,9 @@ public final class LauncherWindow {
     /** What the switches and options show when the window is built, also again in another language. */
     private Set<GameMod> shownMods;
     private final Map<GameOption, Integer> shownOptions = new EnumMap<>(GameOption.class);
+    private PadChoice pad;
+    /** Without the main fix these do nothing. */
+    private final List<JComponent> padButtons = new ArrayList<>();
     private String page = "Mods";
     private Choice choice;
     private Next next = Next.CLOSE;
@@ -94,6 +99,7 @@ public final class LauncherWindow {
         this.initial = initial;
         this.cover = cover;
         shownMods = initial.mods();
+        pad = initial.pad();
         shownOptions.putAll(initial.options());
         Theme.styleToolTips();
         resolutions = Theme.style(new JComboBox<>(initial.resolutions().toArray(Resolution[]::new)));
@@ -115,13 +121,14 @@ public final class LauncherWindow {
         summaries.clear();
         options.clear();
         tabs.clear();
+        padButtons.clear();
         pages = clear(new JPanel(pageLayout));
         JPanel bar = clear(new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0)));
         ButtonGroup group = new ButtonGroup();
         addPage(bar, group, "Mods", modsPage());
         addPage(bar, group, "Graphics", graphicsPage());
         addPage(bar, group, "Game and sound", gamePage());
-        addPage(bar, group, "Controllers", ControllersPage.create(initial.pad()));
+        addPage(bar, group, "Controllers", controllersPage());
         addPage(bar, group, "Files and backups", SavesPage.create(initial.saves(), initial.config(), this));
         show(page);
         refresh();
@@ -151,21 +158,10 @@ public final class LauncherWindow {
     }
 
     private JComponent languages() {
-        JPanel both = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0)) {
-            @Override
-            protected void paintComponent(Graphics graphics) {
-                Graphics2D g = (Graphics2D) graphics.create();
-                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g.setColor(new Color(13, 14, 17, 200));
-                g.fillRoundRect(0, 0, getWidth(), getHeight(), 18, 18);
-                g.dispose();
-            }
-        };
-        both.setOpaque(false);
-        both.setBorder(BorderFactory.createEmptyBorder(3, 3, 3, 3));
+        JPanel both = Theme.segments(new Color(13, 14, 17, 200)); // it lies on the artwork
         ButtonGroup group = new ButtonGroup();
         for (Language language : Language.values()) {
-            JToggleButton button = Theme.language(language.title);
+            JToggleButton button = Theme.segment(language.title);
             button.setSelected(language == Language.current());
             button.addActionListener(e -> {
                 if (language != Language.current()) {
@@ -212,7 +208,7 @@ public final class LauncherWindow {
             }
         });
         return new Choice((Resolution) resolutions.getSelectedItem(), (ScreenStyle) styles.getSelectedItem(),
-                selectedMods(), changed);
+                selectedMods(), changed, pad);
     }
 
     /** What the switches say, including those that are waiting for the main fix to be switched on. */
@@ -239,18 +235,19 @@ public final class LauncherWindow {
         List<JComponent> rows = new ArrayList<>();
         for (GameMod mod : GameMod.values()) {
             if (mod == GameMod.INVERT_CAMERA) {
-                continue; // among the options for playing
+                continue; // among the options for pads
             }
             JComponent row = modRow(mod, modSwitch(mod));
+            if (mod == GameMod.TEXTURES && !initial.textures()) {
+                continue; // there are none beside the launcher
+            }
             // The parts of the main fix are indented below it.
             row.setBorder(BorderFactory.createEmptyBorder(2, mod == GameMod.REVENANT ? 0 : 28, 2, 0));
             rows.add(row);
         }
-        return stack(card("MODS", rows), card("ALWAYS INCLUDED WITH MODERN PC FIX", List.of(
-                included("Steam version starts", "Corrects the crash before the first screen."),
-                included("Health bar", "No more torn triangles in the corner."),
-                included("Xbox One and Series pads", "Block on RT, rewind on LT, camera on the right stick."),
-                included("Skip cinematic videos", "Esc, Space or Enter; on a pad A, B or Start."))));
+        return stack(card("CHOOSE YOUR IMPROVEMENTS", rows), card("GOOD TO KNOW", List.of(
+                small("To skip a video: Esc, Space or Enter. On a pad: A, B or Start.", Theme.TEXT),
+                small("For more about each one, leave the mouse on its name.", Theme.TEXT))));
     }
 
     private JCheckBox modSwitch(GameMod mod) {
@@ -265,43 +262,41 @@ public final class LauncherWindow {
     private JComponent modRow(GameMod mod, JCheckBox box) {
         String summary = mod == GameMod.REVENANT && !initial.modsAvailable()
                 ? "Not available: another version of this fix is in the game folder." : mod.summary;
-        JLabel author = small(mod.author == null ? "" : mod.author, Theme.MUTED);
         JLabel text = small(summary, Theme.TEXT);
         box.getAccessibleContext().setAccessibleDescription(tr(summary));
         summaries.put(mod, text);
 
-        JPanel top = clear(new JPanel(new BorderLayout(12, 0)));
+        JPanel top = clear(new JPanel(new BorderLayout()));
         top.add(box, BorderLayout.WEST);
-        top.add(author, BorderLayout.EAST);
         JPanel row = clear(new JPanel(new BorderLayout(0, 1)));
         // Lines up with the mod name, after the switch.
         text.setBorder(BorderFactory.createEmptyBorder(0, 48, 0, 0));
         row.add(top, BorderLayout.NORTH);
         row.add(text, BorderLayout.CENTER);
-        for (JComponent part : List.of(row, top, box, author, text)) {
+        for (JComponent part : List.of(row, top, box, text)) {
             part.setToolTipText(mod.tooltip());
         }
         return row;
     }
 
-    private static JComponent included(String title, String text) {
-        JPanel row = clear(new JPanel(new BorderLayout(12, 0)));
-        JLabel name = Theme.text(new JLabel(tr(title)), Theme.TEXT);
-        name.setPreferredSize(new Dimension(170, 20));
-        row.add(name, BorderLayout.WEST);
-        row.add(small(text, Theme.MUTED), BorderLayout.CENTER);
-        return row;
-    }
-
     private JComponent graphicsPage() {
+        List<JComponent> picture = new ArrayList<>(optionRows(GameOption.Tab.GRAPHICS));
+        picture.add(note());
         return stack(card("SCREEN", List.of(row("Mode", styles), row("Resolution", resolutions), displayNote)),
-                optionsCard("QUALITY AND PICTURE", GameOption.Tab.GRAPHICS));
+                card("QUALITY AND PICTURE", picture));
     }
 
     private JComponent gamePage() {
         List<JComponent> sound = new ArrayList<>(optionRows(GameOption.Tab.SOUND));
         sound.add(small("Language: in Steam, right-click the game, Properties, General.", Theme.MUTED));
         return stack(optionsCard("GAMEPLAY AND CONTROLS", GameOption.Tab.GAME), card("SOUND AND SUBTITLES", sound));
+    }
+
+    private JComponent controllersPage() {
+        List<JComponent> rows = new ArrayList<>();
+        rows.add(row(GameMod.INVERT_CAMERA.title, modField(GameMod.INVERT_CAMERA, "Inverted", "Normal")));
+        rows.addAll(optionRows(GameOption.Tab.PAD));
+        return ControllersPage.create(pad, initial.padStatus(), chosen -> pad = chosen, rows, padButtons);
     }
 
     JComponent folderCard() {
@@ -336,22 +331,19 @@ public final class LauncherWindow {
         for (GameOption option : GameOption.values()) {
             if (option.tab == tab) {
                 rows.add(row(option.title, field(option)));
-                if (option == GameOption.FREE_LOOK) {
-                    rows.add(row(GameMod.INVERT_CAMERA.title, cameraField()));
-                }
             }
         }
         return rows;
     }
 
-    /** The game has no such option, so it is one of ours, but it looks like the one above it. */
-    private JComponent cameraField() {
-        JCheckBox box = modSwitch(GameMod.INVERT_CAMERA);
-        JComboBox<String> combo = Theme.style(new JComboBox<>(new String[] {tr("Normal"), tr("Inverted")}));
-        combo.setSelectedIndex(box.isSelected() ? 1 : 0);
-        combo.addActionListener(e -> box.setSelected(combo.getSelectedIndex() == 1));
+    /** The game has no such option, so it is one of ours, but it looks like the game's around it. */
+    private JComponent modField(GameMod mod, String on, String off) {
+        JCheckBox box = modSwitch(mod);
+        JComboBox<String> combo = Theme.style(new JComboBox<>(new String[] {tr(on), tr(off)}));
+        combo.setSelectedIndex(box.isSelected() ? 0 : 1);
+        combo.addActionListener(e -> box.setSelected(combo.getSelectedIndex() == 0));
         box.addPropertyChangeListener("enabled", e -> combo.setEnabled(box.isEnabled()));
-        combo.setToolTipText(GameMod.INVERT_CAMERA.tooltip());
+        combo.setToolTipText(mod.tooltip());
         return combo;
     }
 
@@ -408,6 +400,7 @@ public final class LauncherWindow {
                 }
             }
         });
+        padButtons.forEach(button -> button.setEnabled(active));
         styles.setEnabled(active);
         resolutions.setEnabled(active && style != ScreenStyle.BORDERLESS);
         displayNote.setText(tr(active ? style.note
@@ -510,8 +503,12 @@ public final class LauncherWindow {
         c.insets = new Insets(0, MARGIN, 0, 0);
         hero.add(status, c);
         c.weighty = 0;
-        c.insets = new Insets(18, MARGIN, 42, 0);
+        c.insets = new Insets(18, MARGIN, 0, 0);
         hero.add(play, c);
+        JButton about = Theme.link(tr("About and credits"), Theme.MUTED);
+        about.addActionListener(e -> new AboutDialog(dialog).dialog().setVisible(true));
+        c.insets = new Insets(8, MARGIN, 10, 0);
+        hero.add(about, c);
         return hero;
     }
 }

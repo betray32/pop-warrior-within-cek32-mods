@@ -21,14 +21,16 @@ Modern fixes for the Steam version of the 2004 game, installed from one window.
 **Picture and sound**
 - Any resolution, in borderless fullscreen, exclusive fullscreen or a window.
 - True widescreen, smooth motion at any refresh rate, and a health bar that is no longer torn.
+- Letters of twice the resolution in subtitles, menus and messages.
+- Improved textures, when there is a folder with them beside the launcher. None are included, because they are made from the game's own.
 - EAX surround on any sound card (also switch EAX on in the game's sound options).
 
 **Controllers**
 - Xbox One and Series pads work, with block on RT, rewind on LT and the camera on the right stick.
 - The camera turns the way the right stick points. The original game has left and right inverted; you can choose that too.
-- Messages show the buttons of your pad, Xbox or PlayStation.
+- Choose what you play with: Xbox, PlayStation, keyboard and mouse, or automatic. Messages show those buttons.
 - Your profile follows the pad you connect, so you can change pads halfway through the game.
-- A guide for each pad, which says if yours will not work and why.
+- The steps for the pad you chose, and a check that says if it will not work and why.
 
 **Launcher**
 - Opens when you press Play in Steam, and finds the game on your drives by itself.
@@ -66,10 +68,10 @@ It asks only once; a new version updates the fixes in the same folder. To change
 - The fixes go in when you confirm the folder. Later changes are made when you press **PLAY**. The buttons in **Files and backups** act at once.
 - Game options come from the profile you played last and apply to all profiles. On a new installation, start
   the game once first.
-- **Controllers:** the Controllers tab has the steps for each pad and says if yours would not work. In short, turn
+- **Controllers:** the Controllers tab has the steps for the pad you choose and says if it would not work. In short, turn
   Steam Input off for an Xbox pad; for a PlayStation pad turn it on, with the **Gamepad** layout.
 - **Button icons:** connect the pad before pressing PLAY. Start, Back and the sticks stay as words.
-  With both kinds connected, Xbox buttons are shown.
+  With both kinds connected, Automatic shows Xbox buttons; choose PlayStation to see those.
 - **Changing pads:** on PLAY, the launcher moves your profiles to the connected pad, keeping your button
   choices. Plug the pad in before pressing PLAY.
 - **Deleting a profile:** in the Files and backups tab. A copy stays in the backups folder.
@@ -95,8 +97,8 @@ It asks only once; a new version updates the fixes in the same folder. To change
 | Change | Undone by |
 |---|---|
 | Adds the `popww*` files and `dsoal-aldrv.dll`; `PrinceOfPersia.exe` is not replaced | Switching Modern PC fix off |
-| `POP2.EXE`: one empty 8-byte header entry, and 42 bytes of code for the button icons | Switching Modern PC fix off |
-| `prince.bf`: 5 MB added at the end for the button icons | Switching the icons off |
+| `POP2.EXE`: one empty 8-byte header entry, 42 bytes of code for the button icons, two numbers for the size of the letters, and one bit that allows 4 GB of memory | Switching Modern PC fix off |
+| `prince.bf`: up to 10 MB added at the end for the button icons and the sharp letters, and about 800 MB with textures for the whole game | Switching all of them off |
 | `gamepads.dat` and profiles: Xbox pads and Steam's virtual pad get the usual buttons and a camera that is not inverted | Switching the fix off; for profiles, `<name>.Profile.cek32-backup` in `POPWWProfiles` |
 | The pad that the buttons in `POPWWProfiles` belong to | Pressing PLAY with the other pad |
 | `Video\Cine\CINE0102.BIK` is renamed to `CINE0102.BIK.off` | Switching Try the video after the first boss on |
@@ -110,18 +112,21 @@ option, the launcher folder and `popww.ini`.
 Checked with Steam build 252078.
 
 - **Confirmed in game:** start-up, health bar, block on RT with an Xbox Series pad, a PS5 pad through Steam Input,
-  borderless, Xbox and PlayStation button icons.
+  borderless, Xbox and PlayStation button icons, sharp letters.
 - **Confirmed outside the game:** export and restore of saves and of the configuration; uninstalling returns the original files.
-- **Not confirmed yet:** the first boss fix, the camera's direction, changed game options, EAX, Steam overlay
+- **Not confirmed yet:** improved textures beyond the first levels, 4 GB of memory, the first boss fix, the camera's direction, changed game options, EAX, Steam overlay
   and screenshots.
 
 ## Credits
+
+Also in the launcher, under **About and credits**.
 
 - **[revenant-popww](https://github.com/Bytekeeper/revenant-popww)** v0.1 by **Dennis Waldherr (Bytekeeper)**,
   MIT, does the hard work. It includes [DSOAL](https://github.com/kcat/dsoal) and
   [OpenAL Soft](https://github.com/kcat/openal-soft) (LGPL). All are
   [included unmodified](third_party/revenant-popww).
 - [poptools](https://github.com/Swyter/poptools) by Swyter documents the game's file formats.
+- [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) by Xintao Wang and others (BSD-3-Clause) improved the textures. It is not included.
 - Other mods reviewed and the rules to add one: [docs/mods.md](docs/mods.md).
 
 The window shows the artwork of your local Steam library. To use another image, put a `cover.jpg` or

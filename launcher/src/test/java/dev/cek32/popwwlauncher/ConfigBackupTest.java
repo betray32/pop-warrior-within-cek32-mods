@@ -46,6 +46,7 @@ class ConfigBackupTest {
         FixSettings restored = FixSettings.read(ini, DESKTOP);
         assertEquals(new Resolution(1280, 720), restored.resolution());
         assertEquals(Set.of(GameMod.EAX), restored.parts());
+        assertEquals(PadChoice.PLAYSTATION, restored.pad());
         assertTrue(Files.readString(ini).contains("; mine"));
         assertEquals(1, count("before-restore-"));
         Path before;
@@ -87,6 +88,6 @@ class ConfigBackupTest {
     }
 
     private static LauncherWindow.Choice choice(Resolution resolution, Set<GameMod> mods) {
-        return new LauncherWindow.Choice(resolution, ScreenStyle.WINDOW, mods, Map.of());
+        return new LauncherWindow.Choice(resolution, ScreenStyle.WINDOW, mods, Map.of(), PadChoice.PLAYSTATION);
     }
 }

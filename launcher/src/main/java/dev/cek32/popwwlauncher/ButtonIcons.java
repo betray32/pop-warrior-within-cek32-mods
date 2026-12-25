@@ -22,11 +22,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
- * Shows the pad's buttons in the game's messages. Three parts work together:
+ * Shows the pad's buttons in the game's messages, and sharper letters everywhere: the game keeps all its letters
+ * in one picture. Three parts work together for the buttons:
  *
  * <ul>
  * <li>The font in prince.bf is one color picture with 8 empty squares. The buttons are drawn there, by our
@@ -36,6 +39,9 @@ import java.util.Set;
  * <li>POP2.EXE names the buttons of the device used last, so touching the mouse brings the keyboard back. The
  *     messages now always name the pad when the game found one. The controls themselves do not change.
  * </ul>
+ *
+ * <p>For the letters, the picture is replaced by one of twice the size. The game measures some texts in pixels of
+ * this picture, so the two numbers it multiplies them with in POP2.EXE are halved.
  */
 final class ButtonIcons {
 
@@ -48,8 +54,8 @@ final class ButtonIcons {
     static final String[] BUTTONS = {"A", "B", "X", "Y", "LB", "RB", "LT", "RT"};
     private static final String[] PLAYSTATION = {"", "", "", "", "L1", "R1", "L2", "R2"};
     static final int[] SIGNS = {128, 136, 152, 162, 163, 165, 215, 176};
-    /** Change when the drawings or signs change, so that installed ones are replaced. */
-    private static final int VERSION = 2;
+    /** Change when the drawings, the signs or the way they are stored change, so that installed ones are replaced. */
+    private static final int VERSION = 5;
     private static final int LEFT = 90;
     private static final int WIDTH = 50;
     private static final int HEIGHT = 48;
@@ -57,7 +63,11 @@ final class ButtonIcons {
     /** Start of the picture's entry: length, mark, key twice, kind; then 1024 x 256 and the font's key. */
     private static final byte[] PICTURE =
             HEX.parseHex("3800100099c0ffee7485002f7485002fffffffff43000a1000040001");
+    private static final byte[] HEAD =
+            HEX.parseHex("3800000099c0ffee7485002f7485002fffffffff43000a1000040001");
     private static final byte[] FONT = "FONTDESC\1\0\0\0".getBytes(StandardCharsets.ISO_8859_1);
+    /** How the game numbers this kind of picture; the original one, not packed, has 0. */
+    private static final int DXT5 = 7;
     private static final int PICTURE_WIDTH = 1024;
     private static final int PICTURE_HEIGHT = 256;
 
@@ -68,44 +78,115 @@ final class ButtonIcons {
     }
 
     /**
-     * @param brand whose buttons to show; null puts the original files back
+     * @param brand whose buttons to show, or null for none
+     * @param sharp whether to enlarge the letters; without this and a brand the original files come back
+     * @param textures sharper textures, or null; they are in the same archive, and it takes all changes at once
      * @return whether the buttons are in place, so that popww.dll may use their signs
      */
-    boolean show(PadBrand brand) throws IOException {
+    boolean show(PadBrand brand, boolean sharp, TexturePack textures) throws IOException {
         GameArchive archive = new GameArchive(gameDir.resolve("prince.bf"));
-        int version = brand == null ? 0 : 10 * VERSION + brand.ordinal();
-        boolean ready = brand != null;
+        boolean large = sharp && change(bytes -> measure(bytes, true));
+        boolean font = brand != null || large;
+        int version = !font && textures == null ? 0
+                : (textures == null ? 0 : 1000 * textures.id())
+                        + 10 * VERSION + (large ? 5 : 0) + (brand == null ? 0 : 1 + brand.ordinal());
+        boolean ready = version != 0;
         if (archive.version() != version) {
             archive.undo();
-            ready = ready && archive.replace(version, FILES, data -> draw(data, brand));
-        } else if (version == 0) {
-            ready = false;
+            Set<Integer> files = new HashSet<>(font ? FILES : Set.of());
+            files.addAll(textures == null ? Set.of() : textures.files());
+            ready = ready && archive.replace(version, files, (key, data) -> {
+                byte[] drawn = font && FILES.contains(key) ? draw(data, brand, large) : data;
+                return drawn == null || textures == null ? drawn : textures.apply(drawn);
+            });
         }
-        preferPad(ready);
-        return ready;
+        if (!ready || !large) {
+            change(bytes -> measure(bytes, false));
+        }
+        boolean buttons = ready && brand != null;
+        change(bytes -> preferPad(bytes, buttons));
+        return buttons;
     }
 
     // ---- The font
 
-    private static byte[] draw(byte[] data, PadBrand brand) {
+    private static byte[] draw(byte[] data, PadBrand brand, boolean large) {
         int font = Bytes.find(data, FONT);
         int start = Bytes.find(data, PICTURE);
         if (font < 0 || start < 0) {
             return null;
         }
         ByteBuffer file = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
-        int pixels = start + 8 + file.getInt(start) - 4 * PICTURE_WIDTH * PICTURE_HEIGHT;
-        BufferedImage buttons = picture(brand);
+        int pixels = start + 12 + file.getInt(start) - 4 * PICTURE_WIDTH * PICTURE_HEIGHT;
         // The picture is stored from the bottom up, in blue, green, red, alpha.
-        for (int y = 0; y < HEIGHT; y++) {
-            for (int x = 0; x < buttons.getWidth(); x++) {
-                int at = pixels + 4 * ((HEIGHT - 1 - y) * PICTURE_WIDTH + LEFT + x);
-                if ((file.getInt(at) >>> 24) > 8) {
-                    return null; // not empty
-                }
-                file.putInt(at, buttons.getRGB(x, y));
+        BufferedImage letters = new BufferedImage(PICTURE_WIDTH, PICTURE_HEIGHT, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < PICTURE_HEIGHT; y++) {
+            for (int x = 0; x < PICTURE_WIDTH; x++) {
+                letters.setRGB(x, y, file.getInt(pixels + 4 * ((PICTURE_HEIGHT - 1 - y) * PICTURE_WIDTH + x)));
             }
         }
+        BufferedImage picture = large ? SharpLetters.enlarge(letters) : letters;
+        if (brand != null) {
+            for (int y = PICTURE_HEIGHT - HEIGHT; y < PICTURE_HEIGHT; y++) {
+                for (int x = LEFT; x < LEFT + WIDTH * BUTTONS.length; x++) {
+                    if (letters.getRGB(x, y) >>> 24 > 8) {
+                        return null; // not empty
+                    }
+                }
+            }
+            int scale = large ? SharpLetters.SCALE : 1;
+            BufferedImage buttons = picture(brand, scale);
+            picture.getRaster().setRect(scale * LEFT, scale * (PICTURE_HEIGHT - HEIGHT), buttons.getRaster());
+            aim(file, font);
+        }
+        if (large) {
+            return replacePicture(data, start, pixels, picture);
+        }
+        put(file, pixels, picture);
+        return data;
+    }
+
+    private static void put(ByteBuffer file, int at, BufferedImage picture) {
+        for (int y = picture.getHeight() - 1; y >= 0; y--) {
+            for (int x = 0; x < picture.getWidth(); x++, at += 4) {
+                file.putInt(at, picture.getRGB(x, y));
+            }
+        }
+    }
+
+    /**
+     * The file with a picture of twice the size. The game unpacks into a buffer of 1.5 MB and waits for ever for
+     * an entry that does not fit, so this picture is packed. It then takes as much as the original one.
+     */
+    private static byte[] replacePicture(byte[] data, int start, int pixels, BufferedImage picture) {
+        int width = picture.getWidth();
+        int height = picture.getHeight();
+        int[] upsideDown = new int[width * height];
+        for (int y = 0; y < height; y++) {
+            picture.getRGB(0, height - 1 - y, width, 1, upsideDown, y * width, width);
+        }
+        byte[] packed = Dxt.pack(upsideDown, width, height, true);
+        ByteBuffer file = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
+        // An entry with only the head of the picture comes before the one with its pixels.
+        int head = Bytes.find(Arrays.copyOf(data, start), HEAD);
+        if (head < 0 || packed.length != 4 * PICTURE_WIDTH * PICTURE_HEIGHT || pixels != start + 68) {
+            return null;
+        }
+        // Both have the same numbers.
+        for (int entry : new int[] {head, start}) {
+            if (file.getInt(entry + 52) != 0 || file.getInt(entry + 56) != PICTURE_WIDTH
+                    || file.getInt(entry + 60) != PICTURE_HEIGHT) {
+                return null;
+            }
+            file.putShort(entry + 24, (short) width).putShort(entry + 26, (short) height)
+                    .putInt(entry + 52, DXT5).putInt(entry + 56, width).putInt(entry + 60, height);
+        }
+        file.put(pixels, packed);
+        return data;
+    }
+
+    /** Points our signs to the buttons. The places are parts of the picture, so its size does not matter. */
+    private static void aim(ByteBuffer file, int font) {
         // Squares of one size: the sign, then left, bottom, right and top as parts of the picture.
         int found = 0;
         for (int at = font + FONT.length; file.getInt(at) != -1; at += 20) {
@@ -120,14 +201,16 @@ final class ButtonIcons {
                 }
             }
         }
-        return found == SIGNS.length ? data : null;
+        if (found != SIGNS.length) {
+            throw new IllegalStateException("Signs are missing");
+        }
     }
 
     /** The eight buttons in a row, our own drawing. */
-    static BufferedImage picture(PadBrand brand) {
+    static BufferedImage picture(PadBrand brand, int scale) {
         boolean sony = brand == PadBrand.PLAYSTATION;
         BufferedImage image =
-                new BufferedImage(WIDTH * BUTTONS.length, HEIGHT, BufferedImage.TYPE_INT_ARGB);
+                new BufferedImage(scale * WIDTH * BUTTONS.length, scale * HEIGHT, BufferedImage.TYPE_INT_ARGB);
         Color[] colors = {new Color(58, 150, 58), new Color(200, 48, 44), new Color(38, 104, 200),
                 new Color(222, 160, 20)};
         Graphics2D g = image.createGraphics();
@@ -137,7 +220,8 @@ final class ButtonIcons {
             boolean face = i < 4;
             Shape shape = face ? new Ellipse2D.Double(5, 2.5, 40, 40)
                     : i < 6 ? new RoundRectangle2D.Double(2.5, 8, 45, 29, 14, 14) : trigger();
-            g.setTransform(AffineTransform.getTranslateInstance(WIDTH * i, 0));
+            g.setTransform(AffineTransform.getScaleInstance(scale, scale));
+            g.translate(WIDTH * i, 0);
             g.setColor(face && !sony ? colors[i] : new Color(52, 55, 62));
             g.fill(shape);
             g.setStroke(new BasicStroke(2.5f));
@@ -157,7 +241,7 @@ final class ButtonIcons {
         }
         g.dispose();
         // Smoothing mixes in the color of clear pixels; white matches the outline.
-        for (int y = 0; y < HEIGHT; y++) {
+        for (int y = 0; y < image.getHeight(); y++) {
             for (int x = 0; x < image.getWidth(); x++) {
                 if (image.getRGB(x, y) >>> 24 == 0) {
                     image.setRGB(x, y, 0x00ffffff);
@@ -271,13 +355,41 @@ final class ButtonIcons {
     private static final byte[] READ = HEX.parseHex("a078f09300");
     private static final byte[] COMPARE = HEX.parseHex("803d78f0930002");
 
-    private void preferPad(boolean enabled) throws IOException {
+    /** Changes POP2.EXE when the change knows all the bytes it replaces; says whether it did. */
+    private boolean change(Predicate<byte[]> change) throws IOException {
         Path executable = gameDir.resolve("POP2.EXE");
         if (!Files.isRegularFile(executable)) {
-            return;
+            return false;
         }
         byte[] bytes = Files.readAllBytes(executable);
         byte[] original = bytes.clone();
+        if (!change.test(bytes)) {
+            return false;
+        }
+        if (!Arrays.equals(original, bytes)) {
+            Path temporary = executable.resolveSibling("POP2.EXE.new");
+            Files.write(temporary, bytes);
+            Files.move(temporary, executable, StandardCopyOption.REPLACE_EXISTING);
+        }
+        return true;
+    }
+
+    /** One pixel of the picture on a screen of 480 lines and of 640 columns; only the letters use them. */
+    private static final int MEASURES = 0x4befd8;
+
+    private static boolean measure(byte[] bytes, boolean large) {
+        byte[] small = measures(1);
+        byte[] half = measures(SharpLetters.SCALE);
+        return swap(bytes, MEASURES, large ? small : half, large ? half : small)
+                || swap(bytes, MEASURES, large ? half : small, large ? half : small);
+    }
+
+    private static byte[] measures(int scale) {
+        return ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN)
+                .putFloat(1 / 480f / scale).putFloat(1 / 640f / scale).array();
+    }
+
+    private static boolean preferPad(byte[] bytes, boolean enabled) {
         byte[] spare = new byte[DEVICE.length];
         Arrays.fill(spare, (byte) 0xcc);
         boolean known = swap(bytes, SPARE, enabled ? spare : DEVICE, enabled ? DEVICE : spare);
@@ -291,11 +403,7 @@ final class ButtonIcons {
             call[6] = 2;
             known &= swap(bytes, at, enabled ? COMPARE : call, enabled ? call : COMPARE);
         }
-        if (known && !Arrays.equals(original, bytes)) {
-            Path temporary = executable.resolveSibling("POP2.EXE.new");
-            Files.write(temporary, bytes);
-            Files.move(temporary, executable, StandardCopyOption.REPLACE_EXISTING);
-        }
+        return known;
     }
 
     /** Positions in this file equal positions in memory, so a call needs only their difference. */
