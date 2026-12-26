@@ -17,7 +17,7 @@ Read `README.md` and `docs/mods.md`.
 - `textures/` beside the launcher (`TexturePack`) is made from the game's artwork: never commit or ship it.
 - `FilterFix` sends the 16 places that set `D3DSAMP_MINFILTER` through a routine at file offset `0x4ba200`, in the empty end of `.text`.
 - The effects over the finished picture are drawn at `0x7536e0`; `0x742480` says which are on (table at `0x742540`). `HazeFix` makes
-  number 22, SmartBlur, transparent (`0x75bbf0`). With that effect off in the table, the world stayed black in two launches. The player wants few switches in the Mods tab: options go beside those they belong to.
+  number 22, SmartBlur, transparent (`0x75bbf0`). With that effect off in the table, the world stayed black in two launches. Its last step (`0x75bbfc`) draws the blurred copy over the scene with shader 4 (`0x922dd0`), whose opacity is only the alpha of the vertex color, so 0 leaves the scene as it is. The player wants few switches in the Mods tab: options go beside those they belong to.
 - Credits belong in `AboutDialog` and the README, not in the tabs. `PadChoice` is kept as `Controller` in `popww.ini`.
 - The game crashed inside `BinkW32.dll` (`0x3001dd7a`, see `Crash.log`) 15 s into `CINE0102.BIK`, as Steam players report.
   Outside the game the file decodes to the end without a bad read, so the cause is not known; two threads decoding at once
