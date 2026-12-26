@@ -193,11 +193,13 @@ public final class Main {
         String devices = PadBrand.devices(runner);
         boolean icons = new ButtonIcons(gameDir).show(
                 fixed ? chosen.pad().brand(devices) : null,
-                fixed && chosen.parts().contains(GameMod.SHARP_LETTERS),
+                fixed && chosen.parts().contains(GameMod.SHARP),
                 fixed && chosen.parts().contains(GameMod.TEXTURES) ? TexturePack.open(textures).orElse(null) : null);
         revenant.setEnabled(fixed, icons);
         new ImportFix(gameDir).setEnabled(fixed);
         new MemoryFix(gameDir).setEnabled(fixed);
+        new FilterFix(gameDir).setEnabled(fixed && chosen.parts().contains(GameMod.SHARP));
+        new HazeFix(gameDir).setEnabled(fixed && chosen.parts().contains(GameMod.LESS_HAZE));
         new CinematicFix(gameDir).setEnabled(fixed && !chosen.parts().contains(GameMod.FIRST_BOSS_VIDEO));
         GamepadFix gamepads = new GamepadFix(gameDir);
         gamepads.setEnabled(fixed);

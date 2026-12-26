@@ -11,6 +11,17 @@ public enum GameMod {
                     + "and cutscenes. "
                     + "Everything below and the display settings need it. "
                     + "Turn it off to start the game exactly as Steam installed it."),
+    TEXTURES("Improved textures", "CEK32", "Textures",
+            "Walls, floors and objects with much more detail.",
+            "The textures are in the folder textures beside the launcher. They need more memory."),
+    SHARP("Sharp picture", "CEK32", "SharpLetters",
+            "Clear letters, and floors that stay sharp in the distance.",
+            "Subtitles and menus at twice the original resolution, and a 16x filter (anisotropic) for surfaces "
+                    + "seen at an angle. Switch it off if a text looks wrong."),
+    LESS_HAZE("Less haze", "CEK32", "LessHaze", false,
+            "Removes the soft veil that blurs the whole picture.",
+            "The game lays a blurred copy over every picture, as was the fashion in 2004. "
+                    + "The fog of each place stays."),
     WIDESCREEN("True widescreen", "Display", "Widescreen",
             "Shows more at the sides instead of cropping the top and bottom.",
             "Hor+ widescreen. Menus, videos and the HUD keep their original proportions."),
@@ -18,19 +29,13 @@ public enum GameMod {
             "Even frame timing, for monitors of any refresh rate.",
             "The game advances in even steps of one screen refresh. "
                     + "It works together with VSync, which is in the game's graphics options."),
+    SKIP_LOGOS("Skip intro logos", "Video", "SkipLogos",
+            "Goes straight to the menu. Esc, or A on a pad, skips the other videos.",
+            "The story videos still play. Skip them with Esc, Space or Enter, or with A, B or Start on a pad."),
     EAX("EAX surround sound", "Sound", "EAX",
             "Brings back the echo of halls and caves on any sound card.",
             "Also switch on EAX in the game: Options, Sound."),
-    SKIP_LOGOS("Skip intro logos", "Video", "SkipLogos",
-            "Goes straight to the menu, without the company logos.",
-            "The story videos still play. Press Esc, Space or Enter to skip those."),
-    SHARP_LETTERS("Sharp letters", "CEK32", "SharpLetters",
-            "Subtitles, menus and messages at twice the original resolution.",
-            "Switch it off if a text looks wrong."),
-    TEXTURES("Improved textures", "CEK32", "Textures",
-            "Walls, floors and objects with twice the detail.",
-            "The textures are in the folder textures beside the launcher. They need more memory."),
-    FIRST_BOSS_VIDEO("Try the video after the first boss", "CEK32", "FirstBossVideo", false,
+    FIRST_BOSS_VIDEO("Video after the first boss", "CEK32", "FirstBossVideo", false,
             "Off, the game skips it. On, the Steam version may close while it plays.",
             "Steam's copy of this video crashes the game for many players. If the game closes, switch this off "
                     + "again; you will have to repeat the fight. Your file is only renamed."),

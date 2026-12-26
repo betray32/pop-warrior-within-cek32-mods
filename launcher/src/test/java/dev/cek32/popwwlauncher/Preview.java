@@ -35,7 +35,7 @@ public final class Preview {
             }
         }
         EnumSet<GameMod> mods = off
-                ? EnumSet.complementOf(EnumSet.of(GameMod.REVENANT)) : EnumSet.complementOf(EnumSet.of(GameMod.FIRST_BOSS_VIDEO, GameMod.INVERT_CAMERA));
+                ? EnumSet.complementOf(EnumSet.of(GameMod.REVENANT)) : EnumSet.complementOf(EnumSet.of(GameMod.FIRST_BOSS_VIDEO, GameMod.INVERT_CAMERA, GameMod.LESS_HAZE));
         Path game = java.nio.file.Files.createTempDirectory("preview");
         if (args.length < 4 || off || args[3].equals("delete") || args[3].equals("spinner")) {
             java.nio.file.Files.write(java.nio.file.Files.createDirectories(game.resolve("POPWWProfiles/Prince"))

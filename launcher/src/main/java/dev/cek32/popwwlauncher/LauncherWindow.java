@@ -48,6 +48,9 @@ public final class LauncherWindow {
     static final int MARGIN = 32;
     private static final int PAGE_WIDTH = 560;
     private static final int HEIGHT = 680;
+    /** Few players need to touch these; they are among the options they belong to. */
+    private static final Set<GameMod> ELSEWHERE =
+            EnumSet.of(GameMod.INVERT_CAMERA, GameMod.EAX, GameMod.FIRST_BOSS_VIDEO);
 
     /**
      * What the window starts with.
@@ -234,8 +237,8 @@ public final class LauncherWindow {
     private JComponent modsPage() {
         List<JComponent> rows = new ArrayList<>();
         for (GameMod mod : GameMod.values()) {
-            if (mod == GameMod.INVERT_CAMERA) {
-                continue; // among the options for pads
+            if (ELSEWHERE.contains(mod)) {
+                continue;
             }
             JComponent row = modRow(mod, modSwitch(mod));
             if (mod == GameMod.TEXTURES && !initial.textures()) {
@@ -245,9 +248,8 @@ public final class LauncherWindow {
             row.setBorder(BorderFactory.createEmptyBorder(2, mod == GameMod.REVENANT ? 0 : 28, 2, 0));
             rows.add(row);
         }
-        return stack(card("CHOOSE YOUR IMPROVEMENTS", rows), card("GOOD TO KNOW", List.of(
-                small("To skip a video: Esc, Space or Enter. On a pad: A, B or Start.", Theme.TEXT),
-                small("For more about each one, leave the mouse on its name.", Theme.TEXT))));
+        rows.add(small("Leave the mouse on a name to read more about it.", Theme.MUTED));
+        return stack(card("CHOOSE YOUR IMPROVEMENTS", rows));
     }
 
     private JCheckBox modSwitch(GameMod mod) {
@@ -287,9 +289,14 @@ public final class LauncherWindow {
     }
 
     private JComponent gamePage() {
+        List<JComponent> game = optionRows(GameOption.Tab.GAME);
+        game.add(note());
+        // Below the note, because the game has no such option.
+        game.add(row(GameMod.FIRST_BOSS_VIDEO.title, modField(GameMod.FIRST_BOSS_VIDEO, "Play it", "Skip it")));
         List<JComponent> sound = new ArrayList<>(optionRows(GameOption.Tab.SOUND));
+        sound.add(row(GameMod.EAX.title, modField(GameMod.EAX, "On", "Off")));
         sound.add(small("Language: in Steam, right-click the game, Properties, General.", Theme.MUTED));
-        return stack(optionsCard("GAMEPLAY AND CONTROLS", GameOption.Tab.GAME), card("SOUND AND SUBTITLES", sound));
+        return stack(card("GAMEPLAY AND CONTROLS", game), card("SOUND AND SUBTITLES", sound));
     }
 
     private JComponent controllersPage() {
@@ -312,12 +319,6 @@ public final class LauncherWindow {
         row.add(folder, BorderLayout.CENTER);
         row.add(change, BorderLayout.EAST);
         return card("GAME FOLDER", List.of(row));
-    }
-
-    private JComponent optionsCard(String title, GameOption.Tab tab) {
-        List<JComponent> rows = optionRows(tab);
-        rows.add(note());
-        return card(title, rows);
     }
 
     private JLabel note() {

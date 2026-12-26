@@ -38,12 +38,6 @@ Also switch on EAX in the game: Options, Sound.
 Ative também o EAX no jogo: Opções, Som.
 Skip intro logos
 Pular os logos iniciais
-Goes straight to the menu, without the company logos.
-Vai direto ao menu, sem os logos das empresas.
-The story videos still play. Press Esc, Space or Enter to skip those.
-Os vídeos da história continuam. Pressione Esc, Espaço ou Enter para pulá-los.
-Try the video after the first boss
-Tentar o vídeo após o primeiro chefe
 Off, the game skips it. On, the Steam version may close while it plays.
 Desligado, o jogo o pula. Ligado, a versão Steam pode fechar durante o vídeo.
 Steam's copy of this video crashes the game for many players. If the game closes, switch this off again; you will have to repeat the fight. Your file is only renamed.
@@ -364,22 +358,8 @@ As texturas ficam na pasta textures, ao lado do launcher. Usam mais memória.
 
 CHOOSE YOUR IMPROVEMENTS
 ESCOLHA SUAS MELHORIAS
-GOOD TO KNOW
-BOM SABER
-To skip a video: Esc, Space or Enter. On a pad: A, B or Start.
-Para pular um vídeo: Esc, Espaço ou Enter. No controle: A, B ou Start.
-For more about each one, leave the mouse on its name.
-Para saber mais de cada uma, deixe o mouse sobre o nome.
-Sharp letters
-Letras nítidas
-Subtitles, menus and messages at twice the original resolution.
-Legendas, menus e mensagens com o dobro da resolução original.
-Switch it off if a text looks wrong.
-Desligue se algum texto aparecer errado.
 Improved textures
 Texturas melhoradas
-Walls, floors and objects with twice the detail.
-Paredes, pisos e objetos com o dobro de detalhes.
 WHAT WILL YOU PLAY WITH?
 COM O QUE VOCÊ VAI JOGAR?
 Automatic
@@ -430,3 +410,29 @@ This decides which buttons the game's messages show.
 Define quais botões as mensagens do jogo mostram.
 It also corrects the health bar and Xbox One and Series pads, and lets you skip loading screens and cutscenes. Everything below and the display settings need it. Turn it off to start the game exactly as Steam installed it.
 Também corrige a barra de vida e os controles Xbox One e Series, e permite pular telas de carregamento e cenas. Tudo abaixo e os ajustes de tela precisam dela. Desligue para abrir o jogo exatamente como a Steam o instalou.
+Leave the mouse on a name to read more about it.
+Deixe o mouse sobre um nome para saber mais.
+Goes straight to the menu. Esc, or A on a pad, skips the other videos.
+Vai direto ao menu. Os outros vídeos são pulados com Esc, ou A no controle.
+The story videos still play. Skip them with Esc, Space or Enter, or with A, B or Start on a pad.
+Os vídeos da história continuam. Pule com Esc, Espaço ou Enter, ou com A, B ou Start no controle.
+Walls, floors and objects with much more detail.
+Paredes, pisos e objetos com muito mais detalhes.
+Sharp picture
+Imagem nítida
+Clear letters, and floors that stay sharp in the distance.
+Letras claras e pisos que continuam nítidos à distância.
+Subtitles and menus at twice the original resolution, and a 16x filter (anisotropic) for surfaces seen at an angle. Switch it off if a text looks wrong.
+Legendas e menus com o dobro da resolução original, e um filtro 16x (anisotrópico) para superfícies inclinadas. Desligue se algum texto aparecer errado.
+Less haze
+Menos névoa
+Removes the soft veil that blurs the whole picture.
+Remove o véu suave que desfoca toda a imagem.
+The game lays a blurred copy over every picture, as was the fashion in 2004. The fog of each place stays.
+O jogo coloca uma cópia borrada sobre cada imagem, como era moda em 2004. A névoa de cada lugar continua.
+Video after the first boss
+Vídeo após o primeiro chefe
+Play it
+Mostrar
+Skip it
+Pular

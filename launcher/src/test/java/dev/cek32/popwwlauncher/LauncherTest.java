@@ -44,7 +44,8 @@ class LauncherTest {
         FixSettings settings = FixSettings.read(temp.resolve("none.ini"), QHD);
         assertEquals(ScreenStyle.FULLSCREEN, settings.style());
         assertEquals(EnumSet.complementOf(EnumSet.of(GameMod.REVENANT,
-                GameMod.FIRST_BOSS_VIDEO, GameMod.INVERT_CAMERA)), settings.parts());
+                GameMod.FIRST_BOSS_VIDEO, GameMod.INVERT_CAMERA,
+                GameMod.LESS_HAZE)), settings.parts());
     }
 
     @Test

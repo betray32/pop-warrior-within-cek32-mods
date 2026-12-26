@@ -4,8 +4,9 @@ Reply to the user in Spanish. Everything committed to the repository is in Engli
 Read `README.md` and `docs/mods.md`.
 
 ## Open items
-- Confirmed in game: it starts and plays, health bar (`HudFix`), block on RT (`GamepadFix`), a PS5 pad with Steam Input, borderless, Xbox and PlayStation button icons (`ButtonIcons`), sharp letters.
-  Still to confirm: `CinematicFix`, the direction of the camera (`GamepadFix.turnCamera`), Steam overlay and screenshots, changed game options, EAX.
+- Confirmed in game: it starts and plays, health bar (`HudFix`), block on RT (`GamepadFix`), a PS5 pad with Steam Input, borderless, Xbox and PlayStation button icons (`ButtonIcons`), sharp letters, `FilterFix`,
+  improved textures in the first levels.
+  Still to confirm: `HazeFix` (its second version), the pointer in `borderless.ps1`, `CinematicFix`, the direction of the camera (`GamepadFix.turnCamera`), Steam overlay and screenshots, changed game options, EAX.
 - Keep Direct3D off in the launcher (`build.ps1`): with it, the launcher asks Steam for the overlay first.
 - `prince.bf` has its own table of file sizes (key `0xfc000002`). The game hangs while loading if a replaced file is longer than its entry.
 - The game unpacks archive files into a buffer of 1,572,864 bytes (`0x420c3d` in `POP2.EXE`) and, by its code, loops for ever on
@@ -14,6 +15,9 @@ Read `README.md` and `docs/mods.md`.
 - It first reads 0x20000 bytes of a file and crashes (`0x844313`) unless a whole block is in them, so a block stored unpacked must
   be smaller than 0x20000. `GameArchive` uses 0x10000.
 - `textures/` beside the launcher (`TexturePack`) is made from the game's artwork: never commit or ship it.
+- `FilterFix` sends the 16 places that set `D3DSAMP_MINFILTER` through a routine at file offset `0x4ba200`, in the empty end of `.text`.
+- The effects over the finished picture are drawn at `0x7536e0`; `0x742480` says which are on (table at `0x742540`). `HazeFix` makes
+  number 22, SmartBlur, transparent (`0x75bbf0`). With that effect off in the table, the world stayed black in two launches. The player wants few switches in the Mods tab: options go beside those they belong to.
 - Credits belong in `AboutDialog` and the README, not in the tabs. `PadChoice` is kept as `Controller` in `popww.ini`.
 - The game crashed inside `BinkW32.dll` (`0x3001dd7a`, see `Crash.log`) 15 s into `CINE0102.BIK`, as Steam players report.
   Outside the game the file decodes to the end without a bad read, so the cause is not known; two threads decoding at once

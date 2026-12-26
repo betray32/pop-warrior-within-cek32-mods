@@ -22,7 +22,9 @@ Modern fixes for the Steam version of the 2004 game, installed from one window.
 - Any resolution, in borderless fullscreen, exclusive fullscreen or a window.
 - True widescreen, smooth motion at any refresh rate, and a health bar that is no longer torn.
 - Letters of twice the resolution in subtitles, menus and messages.
-- Improved textures, when there is a folder with them beside the launcher. None are included, because they are made from the game's own.
+- Floors and walls seen at an angle stay sharp (16x anisotropic filter).
+- Less haze, if you like: a switch removes the blurred copy that the game lays over every picture.
+- Improved textures for the whole game, when there is a folder with them beside the launcher. None are included, because they are made from the game's own.
 - EAX surround on any sound card (also switch EAX on in the game's sound options).
 
 **Controllers**
@@ -97,11 +99,11 @@ It asks only once; a new version updates the fixes in the same folder. To change
 | Change | Undone by |
 |---|---|
 | Adds the `popww*` files and `dsoal-aldrv.dll`; `PrinceOfPersia.exe` is not replaced | Switching Modern PC fix off |
-| `POP2.EXE`: one empty 8-byte header entry, 42 bytes of code for the button icons, two numbers for the size of the letters, and one bit that allows 4 GB of memory | Switching Modern PC fix off |
-| `prince.bf`: up to 10 MB added at the end for the button icons and the sharp letters, and about 800 MB with textures for the whole game | Switching all of them off |
+| `POP2.EXE`: one empty 8-byte header entry, 42 bytes of code for the button icons, two numbers for the size of the letters, 57 bytes of code and 16 calls to it for the texture filter, one byte for Less haze, and one bit that allows 4 GB of memory | Switching Modern PC fix off |
+| `prince.bf`: up to 10 MB added at the end for the button icons and the sharp letters, and about 850 MB with textures for the whole game | Switching all of them off |
 | `gamepads.dat` and profiles: Xbox pads and Steam's virtual pad get the usual buttons and a camera that is not inverted | Switching the fix off; for profiles, `<name>.Profile.cek32-backup` in `POPWWProfiles` |
 | The pad that the buttons in `POPWWProfiles` belong to | Pressing PLAY with the other pad |
-| `Video\Cine\CINE0102.BIK` is renamed to `CINE0102.BIK.off` | Switching Try the video after the first boss on |
+| `Video\Cine\CINE0102.BIK` is renamed to `CINE0102.BIK.off` | Setting Video after the first boss to Play it |
 | Game options in `POPWWProfiles` | Changing them back, or the `.cek32-backup` files |
 
 To uninstall: switch **Modern PC fix** off and press PLAY, then remove the Steam launch
@@ -112,9 +114,9 @@ option, the launcher folder and `popww.ini`.
 Checked with Steam build 252078.
 
 - **Confirmed in game:** start-up, health bar, block on RT with an Xbox Series pad, a PS5 pad through Steam Input,
-  borderless, Xbox and PlayStation button icons, sharp letters.
+  borderless, Xbox and PlayStation button icons, sharp letters, the texture filter, improved textures in the first levels.
 - **Confirmed outside the game:** export and restore of saves and of the configuration; uninstalling returns the original files.
-- **Not confirmed yet:** improved textures beyond the first levels, 4 GB of memory, the first boss fix, the camera's direction, changed game options, EAX, Steam overlay
+- **Not confirmed yet:** improved textures beyond the first levels, less haze, hiding the mouse pointer in borderless, 4 GB of memory, the first boss fix, the camera's direction, changed game options, EAX, Steam overlay
   and screenshots.
 
 ## Credits
