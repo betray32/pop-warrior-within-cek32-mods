@@ -51,8 +51,13 @@ class WindowTest {
             Thread.sleep(300); // The pad is looked up in the background, and shows its steps.
             SwingUtilities.invokeAndWait(() -> {
                 LauncherWindow window = made.get();
-                window.dialog().validate();
-                look(window.dialog().getContentPane(), language, cut);
+                // Windows makes the window smaller on a small screen, such as the one of the build server.
+                window.dialog().setSize(1000, 600);
+                Container content = window.dialog().getContentPane();
+                content.setSize(content.getPreferredSize());
+                content.invalidate();
+                content.validate();
+                look(content, language, cut);
                 window.dialog().dispose();
                 Language.use(Language.ENGLISH);
             });
