@@ -61,7 +61,7 @@ With JDK 17+ and Maven, this leaves the launcher in `launcher\dist\PoPWWLauncher
 
     powershell -ExecutionPolicy Bypass -File launcher\build.ps1
 
-Pushing a tag such as `v0.1.0` publishes the package that `install.cmd` downloads.
+`tools\release.ps1 v0.1.0` builds it and publishes the package that `install.cmd` downloads, without textures or artwork.
 
 ## Improvements
 

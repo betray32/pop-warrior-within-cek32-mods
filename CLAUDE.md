@@ -16,7 +16,8 @@ Read `README.md` and `docs/mods.md`.
   be smaller than 0x20000. `GameArchive` uses 0x10000.
 - `textures/` beside the launcher (`TexturePack`) is made from the game's artwork: never commit or ship it.
   The only full copy is `textures/local` (ignored by git); `build.ps1` puts it in `dist`. `tools/pack-extras.ps1` packs it, or
-  uploads it to a private repository. The public release, made by the workflow on a `v*` tag, must never have it.
+  uploads it to a private repository. The public release, made on this PC by `tools/release.ps1`, must never have it. The player
+  does not want GitHub Actions.
 - `install.cmd` must work on a PC with nothing but Windows, Steam and the game. Windows PowerShell 5.1 runs it: no newer syntax, ASCII only.
 - The window is 680 high to fit 1080 lines at 150%. `WindowTest` fails if a page or a text is cut in any language.
 - `FilterFix` sends the 16 places that set `D3DSAMP_MINFILTER` through a routine at file offset `0x4ba200`, in the empty end of `.text`.
