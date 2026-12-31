@@ -38,7 +38,7 @@ try {
     if ($visibility -ne 'PRIVATE') { throw "$extrasRepo is not private; nothing was uploaded." }
     # The files go exactly as they are, and always as a single commit, so that a download stays small.
     Set-Content "$stage\.gitattributes" '* -text' -Encoding Ascii
-    Set-Content "$stage\README.md" 'Personal files for pop-warrior-within-cek32-mods, made from my own copy of the game. Keep this repository private.' -Encoding Ascii
+    Copy-Item "$PSScriptRoot\extras-readme.md" "$stage\README.md"
     Invoke-Checked 'prepare the files' { git -C $stage init --quiet --initial-branch main }
     Invoke-Checked 'prepare the files' { git -C $stage add --all }
     Invoke-Checked 'prepare the files' { git -C $stage commit --quiet -m 'Improved textures' }
