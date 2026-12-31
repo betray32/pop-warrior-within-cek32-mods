@@ -16,16 +16,31 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Window;
 import java.awt.event.KeyEvent;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.NoSuchFileException;
 
 import static dev.cek32.popwwlauncher.Language.tr;
 
 /** A question or an error, in the look of the window. */
 final class MessageDialog {
 
-    private static final int WIDTH = 400;
+    private static final int WIDTH = 440;
 
     private final JDialog dialog;
     private boolean confirmed;
+
+    /** What went wrong, for the player: Windows' own errors often hold nothing but the name of a file. */
+    static String reason(Exception e) {
+        if (e instanceof AccessDeniedException denied) {
+            return tr("Windows does not let the launcher change this file. Close the game and try again.") + "\n"
+                    + denied.getFile();
+        }
+        if (e instanceof NoSuchFileException missing) {
+            return tr("This file is missing. If it is one of the game's, verify its files in Steam.") + "\n"
+                    + missing.getFile();
+        }
+        return e.getMessage() == null ? e.toString() : tr(e.getMessage());
+    }
 
     /** @param action what the button that goes ahead says, or null when there is nothing to decide */
     MessageDialog(Window owner, String title, String message, String action) {

@@ -23,7 +23,7 @@ import static dev.cek32.popwwlauncher.Language.tr;
 final class ControllersPage {
 
     /** For the texts to wrap inside a card. */
-    private static final int TEXT_WIDTH = 370;
+    private static final int TEXT_WIDTH = 425;
 
     private ControllersPage() {}
 
@@ -35,14 +35,15 @@ final class ControllersPage {
      * @param choose  told when the player changes the choice
      * @param options rows with the settings for pads
      * @param buttons gets the buttons of the choice, to switch them on and off
+     * @param note    says what the choice does
      */
     static JComponent create(PadChoice chosen, Function<PadChoice, Status> look, Consumer<PadChoice> choose,
-            List<JComponent> options, List<JComponent> buttons) {
+            List<JComponent> options, List<JComponent> buttons, JLabel note) {
         JLabel now = Theme.text(new JLabel(), Theme.TEXT);
         JButton again = Theme.button("Check again");
         JPanel row = new JPanel(new BorderLayout(12, 0));
         row.setOpaque(false);
-        row.setPreferredSize(new Dimension(0, 40)); // The cards below stay where they are.
+        row.setPreferredSize(new Dimension(0, 36)); // The cards below stay where they are.
         row.add(now, BorderLayout.CENTER);
         row.add(again, BorderLayout.EAST);
 
@@ -127,7 +128,7 @@ final class ControllersPage {
         check.run();
         return LauncherWindow.stack(
                 LauncherWindow.card("WHAT WILL YOU PLAY WITH?", List.of(left,
-                        LauncherWindow.small("This decides which buttons the game's messages show.", Theme.MUTED), row)),
+                        note, row)),
                 steps.get(PadBrand.XBOX), steps.get(PadBrand.PLAYSTATION), help,
                 settings);
     }
@@ -169,6 +170,6 @@ final class ControllersPage {
     }
 
     private static String wrapped(String text) {
-        return "<html><body style='width:275px'>" + text + "</body></html>";
+        return "<html><body style='width:310px'>" + text + "</body></html>";
     }
 }

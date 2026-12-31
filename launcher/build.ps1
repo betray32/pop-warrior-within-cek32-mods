@@ -20,3 +20,6 @@ Copy-Item -Recurse ..\third_party\revenant-popww dist\PoPWWLauncher\revenant-pop
 
 # Your own artwork for the window. It is not in the repository, because we may not redistribute it.
 if (Test-Path cover.jpg) { Copy-Item cover.jpg dist\PoPWWLauncher\ }
+
+# Improved textures, made from the game's own; not in the repository either.
+if (Test-Path ..\textures\local) { Copy-Item -Recurse ..\textures\local dist\PoPWWLauncher\textures }

@@ -131,7 +131,7 @@ final class GameFolderDialog {
                 }
                 int count = folders.getSize();
                 status.setText(count == 0 ? tr("The game was not found. Press Browse and choose its folder.")
-                        : count == 1 ? tr("Found the game.") : tr("Found %d folders. Choose one from the list.", count));
+                        : count == 1 ? tr("Found the game. If this is the right folder, go ahead.") : tr("Found %d folders. Choose one from the list.", count));
             }
         };
     }
@@ -143,6 +143,10 @@ final class GameFolderDialog {
         dialog.setVisible(true);
         search.cancel(true);
         return Optional.ofNullable(chosen);
+    }
+
+    String said() {
+        return status.getText();
     }
 
     JDialog dialog() {
@@ -183,7 +187,12 @@ final class GameFolderDialog {
         if (chooser.showOpenDialog(dialog) != JFileChooser.APPROVE_OPTION) {
             return;
         }
-        Path folder = GameLocator.folderOf(chooser.getSelectedFile().toPath());
+        choose(chooser.getSelectedFile().toPath());
+    }
+
+    /** Takes the folder the player picked, or says why not. */
+    void choose(Path picked) {
+        Path folder = GameLocator.folderOf(picked);
         if (!GameLocator.isGame(folder)) {
             search.cancel(true);
             status.setForeground(Theme.ACCENT);
@@ -191,6 +200,10 @@ final class GameFolderDialog {
             return;
         }
         touched = true;
+        status.setForeground(Theme.MUTED);
+        if (search.isDone()) {
+            status.setText(tr("Found the game. If this is the right folder, go ahead."));
+        }
         offer(folder);
         for (int i = 0; i < folders.getSize(); i++) {
             if (folders.getElementAt(i).toString().equalsIgnoreCase(folder.toString())) {

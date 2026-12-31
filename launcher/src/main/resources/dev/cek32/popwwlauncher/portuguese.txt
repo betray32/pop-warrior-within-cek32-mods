@@ -187,8 +187,6 @@ Open folder
 Abrir pasta
 Last saved %s
 Salvo em %s
-and %d more
-e mais %d
 No saved games yet. Restore a backup, or start playing.
 Ainda não há jogos salvos. Restaure um backup ou comece a jogar.
 The saved games could not be read.
@@ -299,8 +297,8 @@ Searching your drives…
 Procurando nos seus discos…
 Found the game. Still searching your other drives…
 Jogo encontrado. Ainda procurando nos outros discos…
-Found the game.
-Jogo encontrado.
+Found the game. If this is the right folder, go ahead.
+Jogo encontrado. Se esta é a pasta certa, continue.
 Found %d folders. Choose one from the list.
 %d pastas encontradas. Escolha uma na lista.
 The game was not found. Press Browse and choose its folder.
@@ -436,3 +434,13 @@ Play it
 Mostrar
 Skip it
 Pular
+Improved textures are not installed. The project's page explains how to add them.
+As texturas melhoradas não estão instaladas. A página do projeto explica como adicioná-las.
+The improvements above need Modern PC fix.
+As melhorias acima precisam da correção para PCs modernos.
+Needs Modern PC fix. Without it the messages always show keys.
+Precisa da correção para PCs modernos. Sem ela, as mensagens sempre mostram teclas.
+Windows does not let the launcher change this file. Close the game and try again.
+O Windows não permite que o launcher altere este arquivo. Feche o jogo e tente de novo.
+This file is missing. If it is one of the game's, verify its files in Steam.
+Este arquivo não existe. Se for um dos do jogo, verifique os arquivos dele na Steam.

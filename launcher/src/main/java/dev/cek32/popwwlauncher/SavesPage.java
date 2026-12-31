@@ -5,11 +5,13 @@ import javax.swing.JComponent;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.filechooser.FileSystemView;
 import java.awt.BorderLayout;
 import java.awt.Desktop;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.io.File;
@@ -27,7 +29,9 @@ import static dev.cek32.popwwlauncher.Language.tr;
 /** The tab for saved games and the configuration. Its buttons act at once, without waiting for PLAY. */
 final class SavesPage {
 
-    private static final int SHOWN = 5;
+    /** Room for this many profiles; with more, the list scrolls. */
+    private static final int SHOWN = 2;
+    private static final int ROW = 40;
     private static final DateTimeFormatter WHEN =
             DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.ENGLISH).withZone(ZoneId.systemDefault());
 
@@ -35,6 +39,7 @@ final class SavesPage {
     private final ConfigBackup config;
     private final LauncherWindow window;
     private final JPanel profiles = new JPanel(new GridLayout(0, 1, 0, 6));
+    private final JScrollPane list = Theme.scroll(profiles);
     private final JLabel result = LauncherWindow.small("", Theme.TEXT);
     private final JLabel configResult = LauncherWindow.small("", Theme.TEXT);
     private final JButton export = Theme.button("Export…");
@@ -63,22 +68,36 @@ final class SavesPage {
         restoreConfig.addActionListener(e -> restoreConfig());
 
         profiles.setOpaque(false);
-        result.setVisible(false);
-        configResult.setVisible(false);
         list();
         return LauncherWindow.stack(
-                LauncherWindow.card("YOUR SAVED GAMES", List.of(profiles, buttons(export, restore), result)),
+                LauncherWindow.card("YOUR SAVED GAMES", List.of(list, with(result, export, restore))),
                 LauncherWindow.card("CONFIGURATION", List.of(
                         LauncherWindow.small("Your mods, screen settings and the game's options, in one file.",
                                 Theme.MUTED),
-                        buttons(exportConfig, restoreConfig), configResult)),
+                        with(configResult, exportConfig, restoreConfig))),
                 LauncherWindow.card("AUTOMATIC BACKUPS", List.of(
                         LauncherWindow.small("When you play, the launcher copies your saves and configuration if they "
                                 + "changed.", Theme.MUTED),
-                        LauncherWindow.small(tr("It keeps the last %d of each. Steam has no cloud saves for this game.",
-                                SaveGames.KEPT), Theme.MUTED),
-                        buttons(folder))),
+                        beside(LauncherWindow.small(tr("It keeps the last %d of each. Steam has no cloud saves for "
+                                + "this game.", SaveGames.KEPT), Theme.MUTED), folder))),
                 window.folderCard());
+    }
+
+    private static JPanel beside(JLabel text, JButton button) {
+        JPanel row = new JPanel(new BorderLayout(12, 0));
+        row.setOpaque(false);
+        row.add(text, BorderLayout.CENTER);
+        row.add(button, BorderLayout.EAST);
+        return row;
+    }
+
+    /** The buttons, and beside them what came of pressing one. */
+    private static JPanel with(JLabel result, JButton... buttons) {
+        JPanel row = new JPanel(new BorderLayout(6, 0));
+        row.setOpaque(false);
+        row.add(buttons(buttons), BorderLayout.WEST);
+        row.add(result, BorderLayout.CENTER);
+        return row;
     }
 
     private static JPanel buttons(JButton... buttons) {
@@ -98,7 +117,7 @@ final class SavesPage {
         profiles.removeAll();
         try {
             List<SaveGames.Profile> found = saves.profiles();
-            for (SaveGames.Profile profile : found.stream().limit(SHOWN).toList()) {
+            for (SaveGames.Profile profile : found) {
                 JPanel row = new JPanel(new BorderLayout(12, 0));
                 row.setOpaque(false);
                 row.add(Theme.text(new JLabel(profile.name()), Theme.TEXT), BorderLayout.CENTER);
@@ -113,20 +132,19 @@ final class SavesPage {
                 row.add(end, BorderLayout.EAST);
                 profiles.add(row);
             }
-            if (found.size() > SHOWN) {
-                profiles.add(LauncherWindow.small(tr("and %d more", found.size() - SHOWN), Theme.MUTED));
-            }
             if (found.isEmpty()) {
                 profiles.add(LauncherWindow.small("No saved games yet. Restore a backup, or start playing.",
                         Theme.MUTED));
             }
             export.setEnabled(!found.isEmpty());
+            list.setPreferredSize(found.size() > SHOWN ? new Dimension(0, SHOWN * ROW + ROW / 2) : null);
+            list.setMinimumSize(list.getPreferredSize());
         } catch (IOException e) {
             profiles.add(LauncherWindow.small("The saved games could not be read.", Theme.MUTED));
             export.setEnabled(false);
         }
-        profiles.revalidate();
-        profiles.repaint();
+        list.revalidate();
+        list.repaint();
     }
 
     private void export() {
@@ -241,11 +259,12 @@ final class SavesPage {
     }
 
     private static void say(JLabel place, String text) {
-        place.setText(tr(text));
-        place.setVisible(true);
+        // Two lines fit beside the buttons, so that nothing below moves.
+        place.setText("<html><body style='width:245px'>" + tr(text).replace("&", "&amp;").replace("<", "&lt;")
+                + "</body></html>");
     }
 
     private void fail(String what, IOException e) {
-        MessageDialog.show(SwingUtilities.getWindowAncestor(profiles), what, tr(String.valueOf(e.getMessage())));
+        MessageDialog.show(SwingUtilities.getWindowAncestor(profiles), what, MessageDialog.reason(e));
     }
 }

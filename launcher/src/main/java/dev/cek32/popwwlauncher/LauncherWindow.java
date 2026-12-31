@@ -46,8 +46,10 @@ import static dev.cek32.popwwlauncher.Language.tr;
 public final class LauncherWindow {
 
     static final int MARGIN = 32;
-    private static final int PAGE_WIDTH = 560;
-    private static final int HEIGHT = 680;
+    private static final int PAGE_WIDTH = 610;
+    private static final int HEIGHT = 680; // fits a laptop of 1080 lines at 150%
+    /** Between cards. */
+    static final int GAP = 12;
     /** Few players need to touch these; they are among the options they belong to. */
     private static final Set<GameMod> ELSEWHERE =
             EnumSet.of(GameMod.INVERT_CAMERA, GameMod.EAX, GameMod.FIRST_BOSS_VIDEO);
@@ -82,6 +84,8 @@ public final class LauncherWindow {
     private JPanel pages;
     private final JLabel status = small("", Theme.TEXT);
     private final JLabel displayNote = small("", Theme.MUTED);
+    private final JLabel modsNote = small("", Theme.MUTED);
+    private final JLabel padNote = small("", Theme.MUTED);
     private final JComboBox<ScreenStyle> styles = Theme.style(new JComboBox<>(ScreenStyle.values()));
     private final JComboBox<Resolution> resolutions;
     private final Optional<BufferedImage> cover;
@@ -248,7 +252,11 @@ public final class LauncherWindow {
             row.setBorder(BorderFactory.createEmptyBorder(2, mod == GameMod.REVENANT ? 0 : 28, 2, 0));
             rows.add(row);
         }
-        rows.add(small("Leave the mouse on a name to read more about it.", Theme.MUTED));
+        if (!initial.textures()) {
+            rows.add(small("Improved textures are not installed. The project's page explains how to add them.",
+                    Theme.MUTED));
+        }
+        rows.add(modsNote);
         return stack(card("CHOOSE YOUR IMPROVEMENTS", rows));
     }
 
@@ -303,7 +311,7 @@ public final class LauncherWindow {
         List<JComponent> rows = new ArrayList<>();
         rows.add(row(GameMod.INVERT_CAMERA.title, modField(GameMod.INVERT_CAMERA, "Inverted", "Normal")));
         rows.addAll(optionRows(GameOption.Tab.PAD));
-        return ControllersPage.create(pad, initial.padStatus(), chosen -> pad = chosen, rows, padButtons);
+        return ControllersPage.create(pad, initial.padStatus(), chosen -> pad = chosen, rows, padButtons, padNote);
     }
 
     JComponent folderCard() {
@@ -311,7 +319,7 @@ public final class LauncherWindow {
         folder.putClientProperty("html.disable", true);
         folder.setText(initial.gameDir().toString());
         folder.setToolTipText(initial.gameDir().toString());
-        folder.setPreferredSize(new Dimension(360, 20));
+        folder.setPreferredSize(new Dimension(410, 20));
         JButton change = Theme.button("Change…");
         change.getAccessibleContext().setAccessibleName(tr("Change the folder of the game"));
         change.addActionListener(e -> leave(Next.CHOOSE_FOLDER));
@@ -406,12 +414,16 @@ public final class LauncherWindow {
         resolutions.setEnabled(active && style != ScreenStyle.BORDERLESS);
         displayNote.setText(tr(active ? style.note
                 : "Needs Modern PC fix. The game's own launcher and options are used instead."));
+        modsNote.setText(tr(active ? "Leave the mouse on a name to read more about it."
+                : "The improvements above need Modern PC fix."));
+        padNote.setText(tr(active ? "This decides which buttons the game's messages show."
+                : "Needs Modern PC fix. Without it the messages always show keys."));
         status.setText(active ? style + "  ·  " + fitted : tr("Original game, without fixes"));
     }
 
     static JLabel small(String text, Color color) {
         JLabel label = Theme.text(new JLabel(tr(text)), color);
-        label.setFont(Theme.BODY.deriveFont(12f));
+        label.setFont(Theme.BODY);
         return label;
     }
 
@@ -424,7 +436,7 @@ public final class LauncherWindow {
         JPanel row = clear(new JPanel(new BorderLayout(12, 0)));
         JLabel label = Theme.text(new JLabel(tr(text)), Theme.TEXT);
         label.setLabelFor(field);
-        field.setPreferredSize(new Dimension(270, 30));
+        field.setPreferredSize(new Dimension(270, 28));
         row.add(label, BorderLayout.CENTER);
         row.add(field, BorderLayout.EAST);
         return row;
@@ -437,7 +449,7 @@ public final class LauncherWindow {
         c.gridx = 0;
         c.weightx = 1;
         c.fill = GridBagConstraints.HORIZONTAL;
-        c.insets = new Insets(0, 0, 14, 0);
+        c.insets = new Insets(0, 0, GAP, 0);
         for (JComponent card : cards) {
             page.add(card, c);
         }
@@ -458,12 +470,12 @@ public final class LauncherWindow {
             }
         };
         card.setOpaque(false);
-        card.setBorder(BorderFactory.createEmptyBorder(14, 20, 14, 20));
+        card.setBorder(BorderFactory.createEmptyBorder(12, 20, 12, 20));
         GridBagConstraints c = new GridBagConstraints();
         c.gridx = 0;
         c.weightx = 1;
         c.fill = GridBagConstraints.HORIZONTAL;
-        c.insets = new Insets(0, 0, 8, 0);
+        c.insets = new Insets(0, 0, 6, 0);
         JLabel name = Theme.text(new JLabel(tr(title)), Theme.ACCENT);
         name.setFont(Theme.BODY.deriveFont(Font.BOLD, 12f));
         card.add(name, c);

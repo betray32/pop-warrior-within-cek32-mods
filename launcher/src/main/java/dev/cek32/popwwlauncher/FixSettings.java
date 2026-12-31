@@ -6,7 +6,10 @@ import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
 
-/** The part of popww.ini the launcher manages. Anything missing has the default of revenant-popww. */
+/**
+ * The part of popww.ini the launcher manages. Anything missing has the default of
+ * revenant-popww, except the screen style, which is then borderless.
+ */
 public record FixSettings(Resolution resolution, ScreenStyle style, Set<GameMod> parts, PadChoice pad) {
 
     private static final String DISPLAY = "Display";
@@ -26,8 +29,10 @@ public record FixSettings(Resolution resolution, ScreenStyle style, Set<GameMod>
                 parts.add(mod);
             }
         }
-        boolean fullscreen = ini.number(DISPLAY, "Fullscreen").orElse(1) != 0;
-        boolean borderless = ini.number(OURS, "Borderless").orElse(0) != 0;
+        // Nothing chosen yet: borderless, which every screen shows and which lets the player switch windows.
+        Optional<Integer> chosen = ini.number(DISPLAY, "Fullscreen");
+        boolean fullscreen = chosen.orElse(0) != 0;
+        boolean borderless = ini.number(OURS, "Borderless").orElse(chosen.isEmpty() ? 1 : 0) != 0;
         ScreenStyle style = fullscreen ? ScreenStyle.FULLSCREEN
                 : borderless ? ScreenStyle.BORDERLESS : ScreenStyle.WINDOW;
         // Earlier versions only had a switch for the buttons of the pad.

@@ -187,8 +187,6 @@ Open folder
 Abrir carpeta
 Last saved %s
 Guardada el %s
-and %d more
-y %d más
 No saved games yet. Restore a backup, or start playing.
 Aún no hay partidas guardadas. Restaura una copia o empieza a jugar.
 The saved games could not be read.
@@ -202,7 +200,7 @@ COPIAS AUTOMÁTICAS
 When you play, the launcher copies your saves and configuration if they changed.
 Al jugar, el launcher copia tus partidas y tu configuración si cambiaron.
 It keeps the last %d of each. Steam has no cloud saves for this game.
-Guarda las últimas %d de cada una. Steam no guarda este juego en la nube.
+Guarda %d de cada una. Steam no guarda este juego en la nube.
 GAME FOLDER
 CARPETA DEL JUEGO
 Change the folder of the game
@@ -292,19 +290,19 @@ Los arreglos se aplican de inmediato al juego de esta carpeta. Puedes cambiarla 
 Folder of the game
 Carpeta del juego
 Browse…
-Buscar…
+Examinar…
 Use this folder
 Usar esta carpeta
 Searching your drives…
 Buscando en tus discos…
 Found the game. Still searching your other drives…
 Juego encontrado. Buscando todavía en tus otros discos…
-Found the game.
-Juego encontrado.
+Found the game. If this is the right folder, go ahead.
+Juego encontrado. Si esta es la carpeta correcta, continúa.
 Found %d folders. Choose one from the list.
 Se encontraron %d carpetas. Elige una de la lista.
 The game was not found. Press Browse and choose its folder.
-No se encontró el juego. Pulsa Buscar y elige su carpeta.
+No se encontró el juego. Pulsa Examinar y elige su carpeta.
 Choose the folder of Warrior Within
 Elige la carpeta de Warrior Within
 That folder has no POP2.EXE and PrinceOfPersia.exe. Choose another one.
@@ -436,3 +434,13 @@ Play it
 Mostrarlo
 Skip it
 Saltarlo
+Improved textures are not installed. The project's page explains how to add them.
+Las texturas mejoradas no están instaladas. La página del proyecto explica cómo agregarlas.
+The improvements above need Modern PC fix.
+Las mejoras de arriba necesitan el arreglo para PC modernos.
+Needs Modern PC fix. Without it the messages always show keys.
+Necesita el arreglo para PC modernos. Sin él, los mensajes siempre muestran teclas.
+Windows does not let the launcher change this file. Close the game and try again.
+Windows no permite que el launcher cambie este archivo. Cierra el juego e inténtalo de nuevo.
+This file is missing. If it is one of the game's, verify its files in Steam.
+Falta este archivo. Si es uno del juego, verifica sus archivos en Steam.

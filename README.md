@@ -1,14 +1,67 @@
-<div align="center">
+<p align="center">
+  <img src="launcher/src/main/resources/dev/cek32/popwwlauncher/icon.png" width="128" alt="Two crossed curved daggers">
+</p>
 
-<img src="launcher/src/main/resources/dev/cek32/popwwlauncher/icon.png" width="128" alt="Two crossed curved daggers">
+<h1 align="center">Prince of Persia: Warrior Within — CEK32 Launcher</h1>
 
-# Prince of Persia: Warrior Within — CEK32 Launcher
+<p align="center">
+  Modern fixes for the Steam version of the 2004 game, installed from one window.<br>
+  <b>Double-click to install</b>: no Java, no compiling, no files to copy by hand.
+</p>
 
-Modern fixes for the Steam version of the 2004 game, installed from one window.
+<p align="center">
+  <img src="docs/launcher.png" alt="The launcher: artwork on the left, one switch per improvement on the right" width="820">
+</p>
 
-![The launcher](docs/launcher.png)
+## Install
 
-</div>
+You need Windows 10 or 11 and the game installed from Steam.
+
+1. **Download this repository**: **Code → Download ZIP** and unpack it, or `git clone`.
+2. **Double-click `install.cmd`.** It downloads the launcher, installs it in `C:\Games\PoPWWLauncher` and leaves the
+   shortcut *Warrior Within Launcher* on your desktop. If Windows warns about an unknown file, choose
+   **More info → Run anyway**.
+3. **Answer the question about Steam.** With **Y**, Steam closes for a moment and from then on its **Play** button
+   opens the launcher. With **N**, the installer shows the line to paste yourself, already copied:
+   right-click the game → **Properties → General → Launch options**.
+4. **Confirm the game's folder.** The launcher opens and finds it on your drives; press **Use this folder**, or
+   **Browse…** to choose another. All the fixes go into the game at that moment.
+5. **Press PLAY.** To set up a controller first, follow the steps in the **Controllers** tab.
+
+The game's own options (graphics, sound, gameplay) can be changed from the launcher once you have created a profile in the game.
+
+**To update**, download the repository again (or `git pull`) and double-click `install.cmd`: your settings stay.
+
+### Improved textures
+
+They are made from the game's own artwork, so they are not published here; without them everything else works the
+same. The installer looks for them, in this order, in:
+
+1. `PoPWWExtras.zip`, beside `install.cmd`.
+2. The folder `textures\local` of this repository on your PC.
+3. A private GitHub repository, with [Git for Windows](https://git-scm.com/download/win). If Git is not signed in on that PC, the installer asks first and then opens the
+   browser for you to sign in. Only accounts with access to it can download them.
+
+### On your other PCs
+
+On the PC that has the textures (in `textures\local`; a copy of the `textures` folder of an installed launcher will do), choose one:
+
+| | Command | On the other PC |
+|---|---|---|
+| Private repository | `powershell -ExecutionPolicy Bypass -File tools\pack-extras.ps1 -Upload` | Clone this repository and double-click `install.cmd` |
+| A file (120 MB) | `powershell -ExecutionPolicy Bypass -File tools\pack-extras.ps1` | Put `PoPWWExtras.zip` beside `install.cmd`, then double-click it |
+
+`-Upload` needs [GitHub CLI](https://cli.github.com/) signed in, creates the repository as private and refuses to use a
+public one. In a fork, set your own names in `$extrasRepo` (`install.ps1` and `tools\pack-extras.ps1`) and `$repo`.
+Your saved games and configuration travel with **Export…** and **Restore…**, in the **Files and backups** tab.
+
+### Build it yourself
+
+With JDK 17+ and Maven, this leaves the launcher in `launcher\dist\PoPWWLauncher`, with your textures if there are any:
+
+    powershell -ExecutionPolicy Bypass -File launcher\build.ps1
+
+Pushing a tag such as `v0.1.0` publishes the package that `install.cmd` downloads.
 
 ## Improvements
 
@@ -24,7 +77,7 @@ Modern fixes for the Steam version of the 2004 game, installed from one window.
 - Letters of twice the resolution in subtitles, menus and messages.
 - Floors and walls seen at an angle stay sharp (16x anisotropic filter).
 - Less haze, if you like: a switch removes the blurred copy that the game lays over every picture.
-- Improved textures for the whole game, when there is a folder with them beside the launcher. None are included, because they are made from the game's own.
+- Improved textures for the whole game, if you have them: see [Improved textures](#improved-textures).
 - EAX surround on any sound card (also switch EAX on in the game's sound options).
 
 **Controllers**
@@ -43,33 +96,26 @@ Modern fixes for the Steam version of the 2004 game, installed from one window.
 - In English, Spanish or Portuguese, with a switch in the top left corner.
 - Every fix has its own switch, and switching the main one off returns the original game files.
 
-The launcher has five tabs: **Mods**, **Graphics**, **Game and sound**, **Controllers** and **Files and backups**.
+## The launcher
 
-![Graphics settings](docs/launcher-graphics.png)
+| Tab | What is there |
+|---|---|
+| **Mods** | One switch for each improvement |
+| **Graphics** | Mode and resolution, and the game's graphics options |
+| **Game and sound** | Gameplay, mouse, volume, subtitles, EAX |
+| **Controllers** | What you play with, the steps to set it up, and a check of the connected pad |
+| **Files and backups** | Saved games, configuration, automatic backups and the game's folder |
 
-## Install
-
-You need Windows 10 or 11 and the game on Steam. To build it: JDK 17+ and Maven.
-
-1. Build. The result is in `launcher\dist\PoPWWLauncher`.
-
-       powershell -ExecutionPolicy Bypass -File launcher\build.ps1
-
-2. Copy that folder somewhere permanent, such as `C:\Games\PoPWWLauncher`.
-3. In Steam, right-click the game → **Properties → General → Launch options**:
-
-       "C:\Games\PoPWWLauncher\PoPWWLauncher.exe" %command%
-
-4. Press **Play** in Steam. The launcher asks where the game is, with the folder it found already chosen.
-   Confirm it, or press **Browse** to choose another. All the fixes go into the game at that moment.
-
-It asks only once; a new version updates the fixes in the same folder. To change it later, use the **Files and backups** tab.
+<p align="center">
+  <img src="docs/launcher-graphics.png" alt="The Graphics tab" width="820">
+</p>
 
 ## Good to know
 
+- The improved textures need about 850 MB of free space where the game is.
 - The fixes go in when you confirm the folder. Later changes are made when you press **PLAY**. The buttons in **Files and backups** act at once.
 - Game options come from the profile you played last and apply to all profiles. On a new installation, start
-  the game once first.
+  the game once and create a profile first.
 - **Controllers:** the Controllers tab has the steps for the pad you choose and says if it would not work. In short, turn
   Steam Input off for an Xbox pad; for a PlayStation pad turn it on, with the **Gamepad** layout.
 - **Button icons:** connect the pad before pressing PLAY. Start, Back and the sticks stay as words.
@@ -90,6 +136,9 @@ It asks only once; a new version updates the fixes in the same folder. To change
 
 ## If something goes wrong
 
+- `install.cmd` says to close the launcher and the game: close both and run it again.
+- It says that Steam could not be set up: paste the line it shows, as in step 3.
+- Steam changed its settings file for the worse: the copy from before is beside it, `localconfig.vdf.popww-backup`.
 - The game does not open: switch **Modern PC fix** off. `popww.log` in the game folder says what was applied.
 - The health bar is torn: switch **True widescreen** off.
 - Borderless does not work: see `%LOCALAPPDATA%\PoPWWLauncher\borderless.log`.
@@ -106,8 +155,10 @@ It asks only once; a new version updates the fixes in the same folder. To change
 | `Video\Cine\CINE0102.BIK` is renamed to `CINE0102.BIK.off` | Setting Video after the first boss to Play it |
 | Game options in `POPWWProfiles` | Changing them back, or the `.cek32-backup` files |
 
-To uninstall: switch **Modern PC fix** off and press PLAY, then remove the Steam launch
-option, the launcher folder and `popww.ini`.
+### Uninstall
+
+Switch **Modern PC fix** off and press PLAY: the original files come back. Then remove the Steam launch
+option, the desktop shortcut, the launcher folder and `popww.ini`.
 
 ## Status
 

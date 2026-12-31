@@ -25,6 +25,7 @@ import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import static dev.cek32.popwwlauncher.Language.tr;
@@ -35,7 +36,7 @@ public final class Main {
         try {
             run(args);
         } catch (Exception e) {
-            MessageDialog.show(null, "Something went wrong", tr(String.valueOf(e.getMessage())));
+            MessageDialog.show(null, "Something went wrong", MessageDialog.reason(e));
             System.exit(1);
         }
         System.exit(0);
@@ -63,6 +64,8 @@ public final class Main {
         Optional<Path> remembered = Optional.ofNullable(settings.getProperty("game")).map(Main::folder)
                 .filter(GameLocator::isGame);
         boolean ask = remembered.isEmpty();
+        // What the player had set in the window before going to choose another folder.
+        Optional<LauncherWindow.Choice> unsaved = Optional.empty();
         while (true) {
             if (ask) {
                 Optional<Path> likely = remembered.isPresent() || args.length == 0 ? remembered
@@ -94,8 +97,10 @@ public final class Main {
                     System.err.println("Could not update the fixes: " + e);
                 }
             }
+            AtomicReference<LauncherWindow.Choice> kept = new AtomicReference<>();
             LauncherWindow.Next next = session(runner, game, steamDir, launcherDir, stateDir, settings, settingsFile,
-                    screen, desktop, choices);
+                    screen, desktop, choices, unsaved, left -> kept.set(left));
+            unsaved = next == LauncherWindow.Next.CHOOSE_FOLDER ? Optional.ofNullable(kept.get()) : Optional.empty();
             if (next == LauncherWindow.Next.FIX_ON || next == LauncherWindow.Next.FIX_OFF) {
                 settings.setProperty("fix", next == LauncherWindow.Next.FIX_ON ? "on" : "off");
                 save(settings, settingsFile);
@@ -109,15 +114,19 @@ public final class Main {
     /** Shows the window once and, on PLAY, sets the game up and waits until it ends. */
     private static LauncherWindow.Next session(CommandRunner runner, GameCommand game, Optional<Path> steamDir,
             Path launcherDir, Path stateDir, Properties settings, Path settingsFile, GraphicsDevice screen,
-            Resolution desktop, List<Resolution> choices) throws Exception {
+            Resolution desktop, List<Resolution> choices, Optional<LauncherWindow.Choice> unsaved,
+            Consumer<LauncherWindow.Choice> left) throws Exception {
         Revenant revenant = new Revenant(launcherDir, game.gameDir());
-        FixSettings saved = FixSettings.read(revenant.settings(), desktop);
+        FixSettings saved = unsaved.isPresent()
+                ? new FixSettings(unsaved.get().resolution(), unsaved.get().style(), unsaved.get().mods(),
+                        unsaved.get().pad())
+                : FixSettings.read(revenant.settings(), desktop);
 
         boolean available = revenant.canToggle();
         Set<GameMod> mods = EnumSet.noneOf(GameMod.class);
         mods.addAll(saved.parts());
         // Offered switched on the first time, because the game barely starts on a modern PC without it.
-        if (available && !"off".equals(settings.getProperty("fix"))) {
+        if (available && unsaved.isEmpty() && !"off".equals(settings.getProperty("fix"))) {
             mods.add(GameMod.REVENANT);
         }
         GameProfiles profiles = new GameProfiles(game.gameDir());
@@ -148,6 +157,7 @@ public final class Main {
             answer.set(shown.get().ask());
         });
         if (answer.get().isEmpty()) {
+            left.accept(shown.get().collect());
             return shown.get().next();
         }
         LauncherWindow.Choice choice = answer.get().get();

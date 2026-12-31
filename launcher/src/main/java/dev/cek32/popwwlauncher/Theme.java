@@ -9,11 +9,13 @@ import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JList;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JSlider;
 import javax.swing.JToggleButton;
 import javax.swing.ToolTipManager;
 import javax.swing.UIManager;
 import javax.swing.plaf.basic.BasicComboBoxUI;
+import javax.swing.plaf.basic.BasicScrollBarUI;
 import javax.swing.plaf.basic.BasicSliderUI;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -90,6 +92,43 @@ final class Theme {
         combo.setOpaque(true);
         combo.setBorder(BorderFactory.createLineBorder(FIELD.brighter()));
         return combo;
+    }
+
+    /** Holds a list that may be longer than its place. */
+    static JScrollPane scroll(JComponent content) {
+        JScrollPane pane = new JScrollPane(content, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        pane.setBorder(null);
+        pane.setOpaque(false);
+        pane.getViewport().setOpaque(false);
+        pane.getVerticalScrollBar().setUnitIncrement(20);
+        pane.getVerticalScrollBar().setPreferredSize(new Dimension(18, 0));
+        pane.getVerticalScrollBar().setOpaque(false);
+        pane.getVerticalScrollBar().setUI(new BasicScrollBarUI() {
+            @Override
+            protected JButton createDecreaseButton(int orientation) {
+                JButton none = new JButton();
+                none.setPreferredSize(new Dimension());
+                return none;
+            }
+
+            @Override
+            protected JButton createIncreaseButton(int orientation) {
+                return createDecreaseButton(orientation);
+            }
+
+            @Override
+            protected void paintTrack(Graphics graphics, JComponent bar, Rectangle bounds) {}
+
+            @Override
+            protected void paintThumb(Graphics graphics, JComponent bar, Rectangle bounds) {
+                Graphics2D g = smooth(graphics);
+                g.setColor(isDragging || isThumbRollover() ? MUTED : FIELD.brighter().brighter());
+                g.fillRoundRect(bounds.x + 10, bounds.y, 8, bounds.height, 8, 8);
+                g.dispose();
+            }
+        });
+        return pane;
     }
 
     /** Turns a checkbox into an on/off switch. It stays a checkbox for keyboard and screen readers. */
@@ -188,8 +227,17 @@ final class Theme {
                     g.setColor(TEXT);
                     g.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 12, 12);
                 }
+                if (!isEnabled()) {
+                    // Swing would write the chosen one in black.
+                    g.setFont(getFont());
+                    g.setColor(MUTED);
+                    g.drawString(getText(), getInsets().left,
+                            (getHeight() + g.getFontMetrics().getAscent() - g.getFontMetrics().getDescent()) / 2);
+                }
                 g.dispose();
-                super.paintComponent(graphics);
+                if (isEnabled()) {
+                    super.paintComponent(graphics);
+                }
             }
         };
         button.setFont(BODY.deriveFont(Font.BOLD, 12f));
